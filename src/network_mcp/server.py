@@ -119,11 +119,11 @@ mcp = FastMCP(
 
 @mcp.tool()
 def cidr_info(cidr: str) -> dict:
-    """CIDR primitives (IPv4/IPv6): mask, wildcard, usable range, counts.
+    """Базовые операции с CIDR (IPv4/IPv6): маска, wildcard, диапазон, количество.
 
-    NOC use cases:
-    - Validate the mask math in a change ticket
-    - Quickly answer "what's the usable range for this VLAN subnet?"
+    Примеры использования:
+    - проверить расчёт маски в заявке на изменения
+    - быстро ответить «какой диапазон доступен в этой подсети VLAN?»
     """
     result = _cidr_info(cidr)
     return result.model_dump()
@@ -131,11 +131,11 @@ def cidr_info(cidr: str) -> dict:
 
 @mcp.tool()
 def ip_in_subnet(ip: str, cidr: str) -> dict:
-    """Check if an IP is in a subnet and whether it is a usable host address.
+    """Проверяет, входит ли IP в подсеть и является ли адресом хоста.
 
-    NOC use cases:
-    - "Is this IP in this VLAN subnet?"
-    - Catch network/broadcast mistakes (/24 .0 / .255) quickly
+    Примеры использования:
+    - «входит ли этот IP в подсеть VLAN?»
+    - быстро поймать ошибки сетевого/широковещательного адреса (/24 .0 / .255)
     """
     result = _ip_in_subnet(ip, cidr)
     return result.model_dump()
@@ -143,32 +143,32 @@ def ip_in_subnet(ip: str, cidr: str) -> dict:
 
 @mcp.tool()
 def subnet_split(cidr: str, new_prefix: int | None = None, count: int | None = None) -> dict:
-    """Split a CIDR into equal-size child subnets (by new_prefix or power-of-two count)."""
+    """Делит CIDR на равные подсети меньшего размера (по new_prefix или степени двойки)."""
     result = _subnet_split(cidr, new_prefix=new_prefix, count=count)
     return result.model_dump()
 
 
 @mcp.tool()
 def cidr_summarize(cidrs: list[str]) -> dict:
-    """Summarize/aggregate routes from a list of CIDRs (IPv4/IPv6 collapsed separately)."""
+    """Суммаризация/агрегация маршрутов из списка CIDR (IPv4 и IPv6 раздельно)."""
     result = _cidr_summarize(cidrs)
     return result.model_dump()
 
 
 @mcp.tool()
 def check_overlaps(cidrs: list[str]) -> dict:
-    """Detect overlaps/containment between CIDRs (high-leverage sanity check)."""
+    """Поиск пересечений/вложенности между CIDR (важная проверка при планировании)."""
     result = _check_overlaps(cidrs)
     return result.model_dump()
 
 
 @mcp.tool()
 def validate_vlan_map(vlan_map: dict) -> dict:
-    """Validate a simple VLAN map (1 subnet per VLAN) and surface overlaps.
+    """Проверяет простую карту VLAN (1 подсеть на VLAN) и выявляет пересечения.
 
-    Input formats supported:
-    - Shorthand: {"10": "192.168.10.0/24"}
-    - Structured: {"10": {"cidr": "192.168.10.0/24", "name": "Management"}}
+    Поддерживаемые форматы:
+    - Краткий: {"10": "192.168.10.0/24"}
+    - Структурированный: {"10": {"cidr": "192.168.10.0/24", "name": "Управление"}}
     """
     result = _validate_vlan_map(vlan_map)
     return result.model_dump()
@@ -176,13 +176,13 @@ def validate_vlan_map(vlan_map: dict) -> dict:
 
 @mcp.tool()
 def find_vlan_for_ip(ip: str, vlan_map: dict) -> dict:
-    """Find which VLAN subnet(s) match an IP in a provided VLAN map.
+    """Определяет, какой подсети VLAN соответствует IP из предоставленной карты.
 
-    Tier 1 "hero tool":
-    - "What VLAN does this IP belong to?"
+    Основной инструмент для уровня 1-й линии:
+    - «к какому VLAN относится этот IP?»
 
-    Example vlan_map:
-    {"10": "192.168.10.0/24", "20": {"cidr": "192.168.20.0/24", "name": "Voice"}}
+    Пример vlan_map:
+    {"10": "192.168.10.0/24", "20": {"cidr": "192.168.20.0/24", "name": "Голос"}}
     """
     result = _find_vlan_for_ip(ip, vlan_map)
     return result.model_dump()
@@ -190,12 +190,13 @@ def find_vlan_for_ip(ip: str, vlan_map: dict) -> dict:
 
 @mcp.tool()
 def ip_in_vlan(ip: str, vlan_id: str | int, vlan_map: dict) -> dict:
-    """Check if an IP belongs to a VLAN (1 subnet per VLAN) using a provided VLAN map.
+    """Проверяет, принадлежит ли IP конкретному VLAN (1 подсеть на VLAN) по карте VLAN.
 
-    If it does NOT match, this tool will attempt a best-guess VLAN match to help Tier 1/2 triage.
+    Если IP не совпадает, инструмент попытается подобрать наиболее вероятный VLAN
+    для ускорения разбора инцидента 1-2 уровней поддержки.
 
-    Example vlan_map:
-    {"20": {"cidr": "10.10.20.0/24", "name": "Voice"}, "50": "10.10.50.0/24"}
+    Пример vlan_map:
+    {"20": {"cidr": "10.10.20.0/24", "name": "Голос"}, "50": "10.10.50.0/24"}
     """
     result = _ip_in_vlan(ip, vlan_id, vlan_map)
     return result.model_dump()
@@ -203,16 +204,17 @@ def ip_in_vlan(ip: str, vlan_id: str | int, vlan_map: dict) -> dict:
 
 @mcp.tool()
 def plan_subnets(parent_cidr: str, requirements: list[dict]) -> dict:
-    """Allocate VLAN subnets from a parent IPv4 block (deterministic, no network calls).
+    """Выделяет подсети VLAN из родительского IPv4-блока (детерминированно, без сетевых вызовов).
 
-    Each requirement is 1 subnet per VLAN. Use either hosts (alias: needed_hosts) OR prefix (alias: desired_prefix).
+    Каждое требование — 1 подсеть на VLAN. Используйте hosts (алиас: needed_hosts)
+    ИЛИ prefix (алиас: desired_prefix).
 
-    Example:
+    Пример:
     parent_cidr="10.0.0.0/23"
     requirements=[
-      {"vlan_id": 10, "name": "Users", "hosts": 120},
-      {"vlan_id": 20, "name": "Voice", "hosts": 60},
-      {"vlan_id": 30, "name": "Printers", "prefix": 26},
+      {"vlan_id": 10, "name": "Пользователи", "hosts": 120},
+      {"vlan_id": 20, "name": "Голос", "hosts": 60},
+      {"vlan_id": 30, "name": "Принтеры", "prefix": 26},
     ]
     """
     result = _plan_subnets(parent_cidr, requirements)
@@ -226,11 +228,11 @@ def plan_subnets(parent_cidr: str, requirements: list[dict]) -> dict:
 
 @mcp.tool()
 def capabilities() -> dict:
-    """Report server/runtime capabilities and dependency status.
+    """Сообщает о возможностях сервера и состоянии зависимостей.
 
-    Use this tool first when running with local/smaller models so the agent can
-    decide which tools will work (e.g., whether `mtr` is installed) and what
-    security/pcap guardrails are active.
+    Вызывайте первым при работе с локальными/малыми моделями, чтобы агент решил,
+    какие инструменты доступны (например, установлен ли `mtr`) и какие
+    действуют ограничения безопасности/для pcap.
     """
     result = _capabilities()
     return result.model_dump()
@@ -238,9 +240,10 @@ def capabilities() -> dict:
 
 @mcp.tool()
 def rdap_lookup(query: str, timeout: int = 10) -> dict:
-    """WHOIS-style lookup using RDAP (Registration Data Access Protocol).
+    """Запрос в стиле WHOIS через протокол RDAP.
 
-    Use this to identify who owns an IP range or domain and to get registration metadata.
+    Используйте, чтобы определить владельца диапазона IP или домена и получить
+    данные регистрации.
     """
     result = _rdap_lookup(query, timeout=timeout)
     return result.model_dump()
@@ -248,9 +251,9 @@ def rdap_lookup(query: str, timeout: int = 10) -> dict:
 
 @mcp.tool()
 def asn_lookup(ip: str, timeout: int = 5) -> dict:
-    """Lookup origin ASN for an IP address (BGP origin intel).
+    """Определяет исходный ASN для IP-адреса (данные BGP-происхождения).
 
-    Use this to quickly identify the ASN and prefix associated with an external IP.
+    Используйте, чтобы быстро узнать ASN и префикс внешнего IP.
     """
     result = _asn_lookup(ip, timeout=timeout)
     return result.model_dump()
@@ -262,18 +265,18 @@ def ping(
     count: int = 4,
     timeout: int = 5,
 ) -> dict:
-    """Ping a host to check connectivity and measure latency.
+    """Пингует хост для проверки доступности и замера задержки.
 
-    Use this tool to verify if a host is reachable and measure round-trip latency.
-    Returns packet loss percentage and latency statistics (min/avg/max).
+    Используйте, чтобы проверить, доступен ли хост, и измерить задержку.
+    Возвращает процент потерь пакетов и статистику задержки (мин/сред/макс).
 
-    Args:
-        target: Hostname or IP address to ping (e.g., "google.com" or "8.8.8.8")
-        count: Number of ICMP packets to send (default: 4)
-        timeout: Timeout in seconds for each packet (default: 5)
+    Аргументы:
+        target: имя хоста или IP (например, "google.com" или "8.8.8.8")
+        count: количество ICMP-пакетов (по умолчанию 4)
+        timeout: таймаут в секундах на пакет (по умолчанию 5)
 
-    Returns:
-        Ping results including success status, packet loss, and latency statistics
+    Возвращает:
+        результат ping: статус успеха, потерю пакетов и статистику задержки
     """
     result = _ping(target, count=count, timeout=timeout)
     return result.model_dump()
@@ -285,18 +288,18 @@ def traceroute(
     max_hops: int = 30,
     timeout: int = 5,
 ) -> dict:
-    """Trace the network path to a destination, showing each hop.
+    """Прослеживает сетевой путь до цели, показывая каждый хоп.
 
-    Use this tool to understand the network path between you and a target,
-    identify where latency is introduced, or find where packets are being dropped.
+    Используйте, чтобы понять путь между вами и целью, выявить, где возникает
+    задержка или где теряются пакеты.
 
-    Args:
-        target: Hostname or IP address to trace (e.g., "google.com")
-        max_hops: Maximum number of hops to trace (default: 30)
-        timeout: Timeout in seconds for each probe (default: 5)
+    Аргументы:
+        target: имя хоста или IP для трассировки (например, "google.com")
+        max_hops: максимальное число хопов (по умолчанию 30)
+        timeout: таймаут в секундах на каждый зонд (по умолчанию 5)
 
-    Returns:
-        Path analysis with hop-by-hop details including IP, hostname, and latency
+    Возвращает:
+        анализ пути с деталями по каждому хопу: IP, имя хоста и задержку
     """
     result = _traceroute(target, max_hops=max_hops, timeout=timeout)
     return result.model_dump()
@@ -308,18 +311,18 @@ def dns_lookup(
     record_type: Literal["A", "AAAA", "CNAME", "MX", "TXT", "NS", "SOA", "PTR", "ANY"] = "A",
     nameserver: str | None = None,
 ) -> dict:
-    """Perform DNS lookup for a hostname or reverse lookup for an IP.
+    """Выполняет DNS-запрос для имени хоста или обратный запрос для IP.
 
-    Use this tool to resolve hostnames to IP addresses, find mail servers (MX),
-    or perform reverse DNS lookups.
+    Используйте, чтобы разрешить имя хоста в IP, найти почтовые серверы (MX)
+    или выполнить обратный DNS-запрос.
 
-    Args:
-        query: Hostname to lookup (e.g., "google.com") or IP for reverse lookup
-        record_type: DNS record type - A, AAAA, CNAME, MX, TXT, NS, SOA, PTR (default: A)
-        nameserver: Optional specific nameserver to query (e.g., "8.8.8.8")
+    Аргументы:
+        query: имя хоста (например, "google.com") или IP для обратного запроса
+        record_type: тип DNS-записи — A, AAAA, CNAME, MX, TXT, NS, SOA, PTR (по умолчанию A)
+        nameserver: необязательный конкретный DNS-сервер (например, "8.8.8.8")
 
-    Returns:
-        DNS records found with TTL and response time
+    Возвращает:
+        найденные DNS-записи с TTL и временем ответа
     """
     result = _dns_lookup(query, record_type=record_type, nameserver=nameserver)
     return result.model_dump()
@@ -332,19 +335,19 @@ def port_check(
     timeout: float = 5.0,
     grab_banner: bool = True,
 ) -> dict:
-    """Check if a TCP port is open and optionally grab service banner.
+    """Проверяет, открыт ли TCP-порт, и при возможности снимает баннер службы.
 
-    Use this tool to verify if a service is listening on a port, check firewall rules,
-    or identify what service is running on a port.
+    Используйте, чтобы проверить, слушается ли сервис на порту, проверить правила
+    межсетевого экрана или определить, какой сервис работает на порту.
 
-    Args:
-        target: Hostname or IP address to check
-        port: TCP port number to check (1-65535)
-        timeout: Connection timeout in seconds (default: 5)
-        grab_banner: Whether to attempt to grab service banner (default: True)
+    Аргументы:
+        target: имя хоста или IP для проверки
+        port: номер TCP-порта (1-65535)
+        timeout: таймаут подключения в секундах (по умолчанию 5)
+        grab_banner: пытаться ли снять баннер службы (по умолчанию True)
 
-    Returns:
-        Port status (open/closed), response time, and optional service banner
+    Возвращает:
+        статус порта (открыт/закрыт), время ответа и необязательный баннер
     """
     result = _port_check(target, port=port, timeout=timeout, grab_banner=grab_banner)
     return result.model_dump()
@@ -356,21 +359,21 @@ def mtr(
     count: int = 10,
     timeout: int = 5,
 ) -> dict:
-    """Run MTR (My Traceroute) for detailed path analysis with statistics.
+    """Запускает MTR (My Traceroute) для детального анализа пути со статистикой.
 
-    MTR combines traceroute and ping to provide per-hop packet loss and latency
-    statistics over multiple probes. Better than traceroute for diagnosing
-    intermittent issues.
+    MTR объединяет traceroute и ping, давая потери и задержку по каждому хопу
+    за несколько зондов. Лучше traceroute подходит для поиска перемежающихся
+    (непостоянных) проблем.
 
-    Note: Requires MTR to be installed on the system.
+    Примечание: требуется установка MTR в системе.
 
-    Args:
-        target: Hostname or IP address to analyze
-        count: Number of pings to send to each hop (default: 10)
-        timeout: Timeout in seconds (default: 5)
+    Аргументы:
+        target: имя хоста или IP для анализа
+        count: число пингов на каждый хоп (по умолчанию 10)
+        timeout: таймаут в секундах (по умолчанию 5)
 
-    Returns:
-        Per-hop statistics including packet loss percentage and latency
+    Возвращает:
+        статистику по каждому хопу: процент потерь и задержку
     """
     result = _mtr(target, count=count, timeout=timeout)
     return result.model_dump()
@@ -388,20 +391,20 @@ def batch_ping(
     timeout: int = 5,
     max_concurrent: int = 10,
 ) -> dict:
-    """Ping multiple hosts concurrently for efficient connectivity testing.
+    """Пингует несколько хостов параллельно для эффективной проверки доступности.
 
-    Use this tool when you need to check connectivity to multiple hosts at once.
-    Results include per-target status and an overall summary. Targets are
-    validated against the configured allowlist/blocklist.
+    Используйте, когда нужно проверить доступность сразу нескольких хостов.
+    Результат включает статус по каждой цели и общую сводку. Цели проверяются
+    по настройкам allowlist/blocklist.
 
-    Args:
-        targets: List of hostnames or IP addresses to ping
-        count: Number of ICMP packets per target (default: 4)
-        timeout: Timeout in seconds per packet (default: 5)
-        max_concurrent: Maximum concurrent pings (default: 10)
+    Аргументы:
+        targets: список имён хостов или IP для пинга
+        count: число ICMP-пакетов на цель (по умолчанию 4)
+        timeout: таймаут в секундах на пакет (по умолчанию 5)
+        max_concurrent: максимум параллельных пингов (по умолчанию 10)
 
-    Returns:
-        Batch results with per-target status, success/fail counts, and summary
+    Возвращает:
+        результаты батча: статус по каждой цели, число успешных/неудачных, сводку
     """
     result = _batch_ping(targets, count=count, timeout=timeout, max_concurrent=max_concurrent)
     return result.model_dump()
@@ -414,19 +417,20 @@ def batch_port_check(
     timeout: float = 2.0,
     max_concurrent: int = 20,
 ) -> dict:
-    """Check multiple TCP ports on a single host concurrently.
+    """Проверяет несколько TCP-портов одного хоста параллельно.
 
-    Use this tool to quickly scan multiple ports on a host, such as checking
-    which common services are running. Returns open/closed status for each port.
+    Используйте для быстрого сканирования нескольких портов хоста, например,
+    какие стандартные сервисы запущены. Возвращает статус открыто/закрыто
+    по каждому порту.
 
-    Args:
-        target: Hostname or IP address to check
-        ports: List of TCP port numbers to check (e.g., [22, 80, 443, 3306])
-        timeout: Connection timeout per port in seconds (default: 2)
-        max_concurrent: Maximum concurrent checks (default: 20)
+    Аргументы:
+        target: имя хоста или IP
+        ports: список TCP-портов для проверки (например, [22, 80, 443, 3306])
+        timeout: таймаут подключения на порт в секундах (по умолчанию 2)
+        max_concurrent: максимум параллельных проверок (по умолчанию 20)
 
-    Returns:
-        Batch results with per-port status, open/closed counts, and summary
+    Возвращает:
+        результаты батча: статус по каждому порту, счётчики открыто/закрыто, сводку
     """
     result = _batch_port_check(target, ports=ports, timeout=timeout, max_concurrent=max_concurrent)
     return result.model_dump()
@@ -437,17 +441,17 @@ def batch_dns_lookup(
     queries: list[str],
     record_type: Literal["A", "AAAA", "CNAME", "MX", "TXT", "NS"] = "A",
 ) -> dict:
-    """Perform DNS lookups for multiple hostnames at once.
+    """Выполняет DNS-запросы сразу для нескольких имён хостов.
 
-    Use this tool when you need to resolve multiple hostnames or check DNS
-    records for several domains efficiently.
+    Используйте, когда нужно разрешить несколько имён или проверить DNS-записи
+    сразу для нескольких доменов.
 
-    Args:
-        queries: List of hostnames to lookup
-        record_type: DNS record type for all queries (default: A)
+    Аргументы:
+        queries: список имён хостов для запроса
+        record_type: тип DNS-записи для всех запросов (по умолчанию A)
 
-    Returns:
-        Batch results with per-query records, success/fail counts, and summary
+    Возвращает:
+        результаты батча: записи по каждому запросу, число успешных/неудачных, сводку
     """
     result = _batch_dns_lookup(queries, record_type=record_type)
     return result.model_dump()
@@ -460,13 +464,13 @@ def batch_dns_lookup(
 
 @mcp.tool()
 def get_interfaces() -> dict:
-    """Get network interface information.
+    """Получает информацию о сетевых интерфейсах.
 
-    Use this tool to list all network interfaces on the local system with their
-    IP addresses, MAC addresses, and status. Works on Linux, macOS, and Windows.
+    Используйте, чтобы вывести все сетевые интерфейсы локальной системы с их
+    IP-адресами, MAC-адресами и статусом. Работает на Linux, macOS и Windows.
 
-    Returns:
-        Interface list with IPs, MACs, status, and the default interface
+    Возвращает:
+        список интерфейсов с IP, MAC, статусом и основной интерфейс
     """
     result = _get_interfaces()
     return result.model_dump()
@@ -474,13 +478,13 @@ def get_interfaces() -> dict:
 
 @mcp.tool()
 def get_routes() -> dict:
-    """Get the routing table.
+    """Получает таблицу маршрутизации.
 
-    Use this tool to view the system's routing table including default gateway,
-    destination networks, and associated interfaces. Works on Linux, macOS, and Windows.
+    Используйте, чтобы посмотреть таблицу маршрутизации системы, включая шлюз
+    по умолчанию, сети назначения и связанные интерфейсы. Работает на Linux, macOS и Windows.
 
-    Returns:
-        Routing table with destinations, gateways, interfaces, and default gateway
+    Возвращает:
+        таблицу маршрутов: назначения, шлюзы, интерфейсы и шлюз по умолчанию
     """
     result = _get_routes()
     return result.model_dump()
@@ -488,13 +492,13 @@ def get_routes() -> dict:
 
 @mcp.tool()
 def get_dns_config() -> dict:
-    """Get DNS configuration.
+    """Получает конфигурацию DNS.
 
-    Use this tool to view the configured DNS nameservers and search domains.
-    Works on Linux, macOS, and Windows.
+    Используйте, чтобы посмотреть настроенные DNS-серверы и домены поиска.
+    Работает на Linux, macOS и Windows.
 
-    Returns:
-        DNS configuration with nameservers and search domains
+    Возвращает:
+        конфигурацию DNS: серверы имён и домены поиска
     """
     result = _get_dns_config()
     return result.model_dump()
@@ -502,13 +506,13 @@ def get_dns_config() -> dict:
 
 @mcp.tool()
 def get_arp_table() -> dict:
-    """Get the ARP table.
+    """Получает ARP-таблицу.
 
-    Use this tool to view the ARP cache showing IP to MAC address mappings
-    for hosts on the local network. Works on Linux, macOS, and Windows.
+    Используйте, чтобы посмотреть ARP-кэш — соответствия IP <-> MAC для хостов
+    в локальной сети. Работает на Linux, macOS и Windows.
 
-    Returns:
-        ARP entries with IP addresses, MAC addresses, and states
+    Возвращает:
+        ARP-записи: IP-адреса, MAC-адреса и состояния
     """
     result = _get_arp_table()
     return result.model_dump()
@@ -519,17 +523,17 @@ def get_connections(
     protocol: str | None = None,
     state: str | None = None,
 ) -> dict:
-    """Get active network connections.
+    """Получает активные сетевые соединения.
 
-    Use this tool to view active TCP/UDP connections including listening ports
-    and established connections. Works on Linux, macOS, and Windows.
+    Используйте, чтобы посмотреть активные TCP/UDP-соединения, включая
+    слушающие порты и установленные соединения. Работает на Linux, macOS и Windows.
 
-    Args:
-        protocol: Filter by protocol (tcp, udp, or None for all)
-        state: Filter by state (e.g., ESTABLISHED, LISTEN, or None for all)
+    Аргументы:
+        protocol: фильтр по протоколу (tcp, udp или None для всех)
+        state: фильтр по состоянию (например, ESTABLISHED, LISTEN или None для всех)
 
-    Returns:
-        Connection list with local/remote addresses, states, and process info
+    Возвращает:
+        список соединений: локальные/удалённые адреса, состояния и данные процесса
     """
     result = _get_connections(protocol=protocol, state=state)
     return result.model_dump()
@@ -537,17 +541,17 @@ def get_connections(
 
 @mcp.tool()
 def get_public_ip(timeout: int = 10) -> dict:
-    """Get the public/external IP address.
+    """Получает публичный/внешний IP-адрес.
 
-    Use this tool to determine the public IP address as seen from the internet.
-    This is useful for understanding NAT configuration or verifying external
-    connectivity. Tries multiple services for reliability.
+    Используйте, чтобы узнать публичный IP-адрес, видимый из интернета.
+    Полезно для понимания конфигурации NAT или проверки внешней доступности.
+    Для надёжности пробует несколько сервисов.
 
-    Args:
-        timeout: Timeout in seconds for each service request (default: 10)
+    Аргументы:
+        timeout: таймаут в секундах на каждый запрос к сервису (по умолчанию 10)
 
-    Returns:
-        Public IP address and the service used to determine it
+    Возвращает:
+        публичный IP-адрес и использованный для его определения сервис
     """
     result = _get_public_ip(timeout=timeout)
     return result.model_dump()
@@ -563,17 +567,18 @@ def pcap_summary(
     file_path: str,
     max_packets: int = 100000,
 ) -> dict:
-    """Get a high-level summary of a packet capture file.
+    """Общая сводка по файлу захвата пакетов.
 
-    Use this tool to quickly understand what's in a pcap file without reading
-    every packet. Returns protocol breakdown, top talkers, and basic statistics.
+    Используйте, чтобы быстро понять, что находится в pcap-файле, не читая
+    каждый пакет. Возвращает разбивку по протоколам, основных собеседников
+    и базовую статистику.
 
-    Args:
-        file_path: Path to the pcap or pcapng file
-        max_packets: Maximum packets to analyze (default: 100000)
+    Аргументы:
+        file_path: путь к pcap или pcapng файлу
+        max_packets: максимум пакетов для анализа (по умолчанию 100000)
 
-    Returns:
-        Capture summary including packet count, duration, protocols, and top talkers
+    Возвращает:
+        сводку захвата: число пакетов, длительность, протоколы и топ-собеседников
     """
     result = _pcap_summary(file_path, max_packets=max_packets)
     return result.model_dump()
@@ -585,18 +590,18 @@ def get_conversations(
     max_packets: int = 100000,
     top_n: int = 20,
 ) -> list[dict]:
-    """Extract network conversations/flows from a pcap file.
+    """Извлекает сетевые потоки/разговоры из pcap-файла.
 
-    Use this tool to see which hosts are communicating and how much data
-    they're exchanging. Useful for identifying top bandwidth consumers.
+    Используйте, чтобы увидеть, какие хосты общаются и сколько данных
+    передают. Полезно для поиска основных потребителей трафика.
 
-    Args:
-        file_path: Path to the pcap or pcapng file
-        max_packets: Maximum packets to analyze (default: 100000)
-        top_n: Return top N conversations by packet count (default: 20)
+    Аргументы:
+        file_path: путь к pcap или pcapng файлу
+        max_packets: максимум пакетов для анализа (по умолчанию 100000)
+        top_n: вернуть топ-N потоков по числу пакетов (по умолчанию 20)
 
-    Returns:
-        List of conversations with source/dest, protocol, packets, and bytes
+    Возвращает:
+        список потоков: источник/приёмник, протокол, число пакетов и байты
     """
     result = _get_conversations(file_path, max_packets=max_packets, top_n=top_n)
     return [c.model_dump() for c in result]
@@ -607,20 +612,20 @@ def find_tcp_issues(
     file_path: str,
     max_packets: int = 100000,
 ) -> dict:
-    """Analyze TCP packets for issues like retransmissions and resets.
+    """Анализирует TCP-пакеты на предмет проблем: ретрансмиссий и сбросов.
 
-    Use this tool to diagnose network problems. Detects:
-    - Retransmissions (indicating packet loss)
-    - TCP resets (connection problems)
-    - Zero window (buffer exhaustion)
-    - Duplicate ACKs (packet loss signals)
+    Используйте для диагностики сетевых проблем. Обнаруживает:
+    - Ретрансмиссии (свидетельство потери пакетов)
+    - Сбросы TCP (проблемы подключения)
+    - Нулевое окно (исчерпание буфера)
+    - Повторные ACK (сигналы потери пакетов)
 
-    Args:
-        file_path: Path to the pcap or pcapng file
-        max_packets: Maximum packets to analyze (default: 100000)
+    Аргументы:
+        file_path: путь к pcap или pcapng файлу
+        max_packets: максимум пакетов для анализа (по умолчанию 100000)
 
-    Returns:
-        TCP issues categorized by type with severity and recommendations
+    Возвращает:
+        проблемы TCP по типам с уровнем важности и рекомендациями
     """
     result = _find_tcp_issues(file_path, max_packets=max_packets)
     return result.model_dump()
@@ -631,19 +636,19 @@ def analyze_dns_traffic(
     file_path: str,
     max_packets: int = 100000,
 ) -> dict:
-    """Analyze DNS queries and responses in a packet capture.
+    """Анализирует DNS-запросы и ответы в захвате пакетов.
 
-    Use this tool to understand DNS activity including:
-    - Most queried domains
-    - Failed queries (NXDOMAIN, SERVFAIL)
-    - Slow DNS responses (>100ms)
+    Используйте, чтобы понять активность DNS, в том числе:
+    - Чаще всего запрашиваемые домены
+    - Неудачные запросы (NXDOMAIN, SERVFAIL)
+    - Медленные DNS-ответы (>100 мс)
 
-    Args:
-        file_path: Path to the pcap or pcapng file
-        max_packets: Maximum packets to analyze (default: 100000)
+    Аргументы:
+        file_path: путь к pcap или pcapng файлу
+        max_packets: максимум пакетов для анализа (по умолчанию 100000)
 
-    Returns:
-        DNS traffic analysis with top domains, failures, and slow queries
+    Возвращает:
+        анализ DNS-трафика: топ доменов, неудачи и медленные запросы
     """
     result = _analyze_dns_traffic(file_path, max_packets=max_packets)
     return result.model_dump()
@@ -659,22 +664,22 @@ def filter_packets(
     max_packets: int = 100000,
     max_results: int = 100,
 ) -> dict:
-    """Filter packets from a pcap file based on criteria.
+    """Фильтрует пакеты из pcap-файла по заданным критериям.
 
-    Use this tool to extract specific packets matching your criteria.
-    Multiple filters can be combined (AND logic).
+    Используйте, чтобы извлечь нужные пакеты по условиям.
+    Несколько фильтров можно комбинировать (логика И).
 
-    Args:
-        file_path: Path to the pcap or pcapng file
-        src_ip: Filter by source IP address
-        dst_ip: Filter by destination IP address
-        protocol: Filter by protocol (TCP, UDP, ICMP, DNS)
-        port: Filter by port number (source or destination)
-        max_packets: Maximum packets to scan (default: 100000)
-        max_results: Maximum matching packets to return (default: 100)
+    Аргументы:
+        file_path: путь к pcap или pcapng файлу
+        src_ip: фильтр по IP-адресу источника
+        dst_ip: фильтр по IP-адресу назначения
+        protocol: фильтр по протоколу (TCP, UDP, ICMP, DNS)
+        port: фильтр по порту (источника или назначения)
+        max_packets: максимум пакетов для просмотра (по умолчанию 100000)
+        max_results: максимум возвращаемых подходящих пакетов (по умолчанию 100)
 
-    Returns:
-        Matching packets with details (number, timestamp, IPs, protocol, info)
+    Возвращает:
+        подходящие пакеты с деталями (номер, время, IP, протокол, инфо)
     """
     result = _filter_packets(
         file_path,
@@ -693,17 +698,17 @@ def get_protocol_hierarchy(
     file_path: str,
     max_packets: int = 100000,
 ) -> dict:
-    """Analyze protocol distribution in a packet capture.
+    """Анализирует распределение протоколов в захвате пакетов.
 
-    Use this tool to see the breakdown of protocols by packet count and bytes.
-    Similar to Wireshark's protocol hierarchy view.
+    Используйте, чтобы увидеть разбивку по протоколам в числе пакетов и байтах.
+    Похоже на иерархию протоколов в Wireshark.
 
-    Args:
-        file_path: Path to the pcap or pcapng file
-        max_packets: Maximum packets to analyze (default: 100000)
+    Аргументы:
+        file_path: путь к pcap или pcapng файлу
+        max_packets: максимум пакетов для анализа (по умолчанию 100000)
 
-    Returns:
-        Protocol hierarchy with packet counts, bytes, and percentages
+    Возвращает:
+        иерархию протоколов с числом пакетов, байтами и процентами
     """
     result = _get_protocol_hierarchy(file_path, max_packets=max_packets)
     return result.model_dump()
@@ -716,9 +721,9 @@ def analyze_throughput(
     top_n: int = 20,
     sort_by: Literal["mbps_total", "bytes_total"] = "mbps_total",
 ) -> dict:
-    """Calculate observed throughput per conversation (Mbps) from a pcap file.
+    """Рассчитывает наблюдаемую пропускную способность по потокам (Мбит/с) из pcap-файла.
 
-    This reports achieved throughput in the capture (not theoretical bandwidth).
+    Показывает фактическую пропускную способность в захвате (не теоретическую).
     """
     result = _analyze_throughput(file_path, max_packets=max_packets, top_n=top_n, sort_by=sort_by)
     return result.model_dump()
@@ -731,25 +736,25 @@ def custom_scapy_filter(
     max_packets: int = 100000,
     max_results: int = 100,
 ) -> dict:
-    """Execute a custom scapy filter expression on a pcap file.
+    """Выполняет пользовательское выражение-фильтр scapy на pcap-файле.
 
-    Use this tool for advanced packet filtering using scapy's syntax.
-    The filter is validated for safety before execution.
+    Используйте для продвинутой фильтрации пакетов синтаксисом scapy.
+    Перед выполнением фильтр проверяется на безопасность.
 
-    Supported filter syntax examples:
-    - "TCP in pkt and pkt[TCP].dport == 80" - HTTP traffic
-    - "UDP in pkt and DNS in pkt" - DNS traffic
-    - "pkt[IP].ttl < 64" - Packets with low TTL
-    - "len(pkt) > 1000" - Large packets
+    Примеры поддерживаемого синтаксиса:
+    - "TCP in pkt and pkt[TCP].dport == 80" - HTTP-трафик
+    - "UDP in pkt and DNS in pkt" - DNS-трафик
+    - "pkt[IP].ttl < 64" - пакеты с низким TTL
+    - "len(pkt) > 1000" - большие пакеты
 
-    Args:
-        file_path: Path to the pcap or pcapng file
-        filter_expression: Scapy-style filter expression
-        max_packets: Maximum packets to scan (default: 100000)
-        max_results: Maximum matching packets to return (default: 100)
+    Аргументы:
+        file_path: путь к pcap или pcapng файлу
+        filter_expression: выражение-фильтр в стиле scapy
+        max_packets: максимум пакетов для просмотра (по умолчанию 100000)
+        max_results: максимум возвращаемых подходящих пакетов (по умолчанию 100)
 
-    Returns:
-        Matching packets with details and filter summary
+    Возвращает:
+        подходящие пакеты с деталями и сводку по фильтру
     """
     result = _custom_scapy_filter(
         file_path,

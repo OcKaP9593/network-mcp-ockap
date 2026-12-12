@@ -30,7 +30,7 @@ def rdap_lookup(query: str, timeout: int = 10) -> RdapLookupResult:
             query_type="ip" if _is_ip(query) else "domain",
             error_type="blocked_by_policy",
             suggestion="Adjust NETWORK_MCP_ALLOWED_TARGETS / NETWORK_MCP_BLOCKED_TARGETS policy if appropriate.",
-            summary=f"Target blocked by security policy: {err}",
+            summary=f"Цель заблокирована политикой безопасности: {err}",
         )
 
     qtype = "ip" if _is_ip(query) else "domain"
@@ -49,7 +49,7 @@ def rdap_lookup(query: str, timeout: int = 10) -> RdapLookupResult:
             rdap_url=url,
             error_type="http_error",
             suggestion="Verify the query and try again. Some TLDs/IP ranges may not support RDAP.",
-            summary=f"RDAP lookup failed with HTTP {e.code}",
+            summary=f"RDAP-запрос не выполнен, ошибка HTTP {e.code}",
         )
     except Exception as e:
         return RdapLookupResult(
@@ -59,7 +59,7 @@ def rdap_lookup(query: str, timeout: int = 10) -> RdapLookupResult:
             rdap_url=url,
             error_type="lookup_failed",
             suggestion="Check internet connectivity and try again.",
-            summary=f"RDAP lookup failed: {e}",
+            summary=f"RDAP-запрос не выполнен: {e}",
         )
 
     handle = data.get("handle")
@@ -80,11 +80,11 @@ def rdap_lookup(query: str, timeout: int = 10) -> RdapLookupResult:
         if country:
             summary += f" ({country})"
         if handle:
-            summary += f", handle {handle}"
+            summary += f", идентификатор (handle) {handle}"
     else:
         summary = f"RDAP {query}"
         if handle:
-            summary += f", handle {handle}"
+            summary += f", идентификатор (handle) {handle}"
         if country:
             summary += f" ({country})"
 
@@ -115,7 +115,7 @@ def asn_lookup(ip: str, timeout: int = 5) -> AsnLookupResult:
             ip=ip,
             error_type="blocked_by_policy",
             suggestion="Adjust NETWORK_MCP_ALLOWED_TARGETS / NETWORK_MCP_BLOCKED_TARGETS policy if appropriate.",
-            summary=f"Target blocked by security policy: {err}",
+            summary=f"Цель заблокирована политикой безопасности: {err}",
         )
 
     try:
@@ -126,7 +126,7 @@ def asn_lookup(ip: str, timeout: int = 5) -> AsnLookupResult:
             ip=ip,
             error_type="invalid_input",
             suggestion="Provide a valid IPv4 or IPv6 address.",
-            summary=f"Invalid IP address: {ip}",
+            summary=f"Некорректный IP-адрес: {ip}",
         )
 
     if addr.version == 4:
@@ -150,7 +150,7 @@ def asn_lookup(ip: str, timeout: int = 5) -> AsnLookupResult:
             ip=ip,
             error_type="lookup_failed",
             suggestion="Check DNS/internet connectivity and try again.",
-            summary=f"ASN lookup failed: {e}",
+            summary=f"ASN-запрос не выполнен: {e}",
         )
 
     # Format: "ASN | PREFIX | CC | REGISTRY | ALLOCATED | AS_NAME"
@@ -161,7 +161,7 @@ def asn_lookup(ip: str, timeout: int = 5) -> AsnLookupResult:
             ip=ip,
             error_type="parse_error",
             suggestion="Try again later; upstream response format was unexpected.",
-            summary=f"ASN lookup returned unexpected format: {txt}",
+            summary=f"ASN-запрос вернул неожиданный формат: {txt}",
         )
 
     asn = parts[0]
@@ -171,11 +171,11 @@ def asn_lookup(ip: str, timeout: int = 5) -> AsnLookupResult:
     allocated = parts[4] if len(parts) > 4 else None
     as_name = parts[5] if len(parts) > 5 else None
 
-    summary = f"{ip} originates from AS{asn}"
+    summary = f"{ip} принадлежит AS{asn}"
     if as_name:
         summary += f" ({as_name})"
     if prefix:
-        summary += f", prefix {prefix}"
+        summary += f", префикс {prefix}"
 
     return AsnLookupResult(
         success=True,

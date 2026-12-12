@@ -105,7 +105,7 @@ def cidr_info(cidr: str) -> CidrInfoResult:
             first_usable=None,
             last_usable=None,
             notes=[f"Invalid CIDR: {e}"],
-            summary=f"Invalid CIDR '{cidr}': {e}",
+            summary=f"Некорректный CIDR '{cidr}': {e}",
         )
 
     notes: list[str] = []
@@ -130,9 +130,9 @@ def cidr_info(cidr: str) -> CidrInfoResult:
         notes.append("IPv6: no broadcast address; usable range is the full prefix.")
 
     norm = str(net)
-    summary = f"{norm} (IPv{ip_version}): {usable} usable host addresses"
+    summary = f"{norm} (IPv{ip_version}): {usable} адресов для хостов"
     if first and last:
-        summary += f", range {first} - {last}"
+        summary += f", диапазон {first} - {last}"
 
     return CidrInfoResult(
         success=True,
@@ -168,7 +168,7 @@ def ip_in_subnet(ip: str, cidr: str) -> IpInSubnetResult:
             is_usable_host=False,
             reason_code="IP_INVALID",
             special_ip=None,
-            summary=f"Invalid IP '{ip}': {e}",
+            summary=f"Некорректный IP-адрес '{ip}': {e}",
         )
 
     try:
@@ -184,7 +184,7 @@ def ip_in_subnet(ip: str, cidr: str) -> IpInSubnetResult:
             is_usable_host=False,
             reason_code="CIDR_INVALID",
             special_ip=None,
-            summary=f"Invalid CIDR '{cidr}': {e}",
+            summary=f"Некорректный CIDR '{cidr}': {e}",
         )
 
     if addr.version != net.version:
@@ -198,7 +198,7 @@ def ip_in_subnet(ip: str, cidr: str) -> IpInSubnetResult:
             is_usable_host=False,
             reason_code="VERSION_MISMATCH",
             special_ip=None,
-            summary=f"No — IP is IPv{addr.version} but CIDR is IPv{net.version} ({net}).",
+            summary=f"Нет — IP имеет версию IPv{addr.version}, а CIDR — IPv{net.version} ({net}).",
         )
 
     in_subnet = addr in net
@@ -213,7 +213,7 @@ def ip_in_subnet(ip: str, cidr: str) -> IpInSubnetResult:
             is_usable_host=False,
             reason_code="OUT_OF_RANGE",
             special_ip=None,
-            summary=f"No — {addr} is not in {net}.",
+            summary=f"Нет — {addr} не входит в {net}.",
         )
 
     # In subnet; determine "usable host" semantics.
@@ -233,9 +233,9 @@ def ip_in_subnet(ip: str, cidr: str) -> IpInSubnetResult:
             reason = "IN_RANGE_BROADCAST_ADDRESS"
         # /31 and /32 are treated as usable (RFC 3021 + host routes).
 
-    summary = f"Yes — {addr} is in {net}."
+    summary = f"Да — {addr} входит в {net}."
     if not usable and special:
-        summary += f" Note: this is the {special} address (not a usable host)."
+        summary += f" Примечание: это {special} адрес (не адрес для хоста)."
 
     return IpInSubnetResult(
         success=True,
@@ -264,7 +264,7 @@ def subnet_split(
             child_prefix=None,
             count=None,
             subnets=[],
-            summary=f"Invalid CIDR '{cidr}': {e}",
+            summary=f"Некорректный CIDR '{cidr}': {e}",
         )
 
     if (new_prefix is None and count is None) or (new_prefix is not None and count is not None):
@@ -274,7 +274,7 @@ def subnet_split(
             child_prefix=None,
             count=None,
             subnets=[],
-            summary="Provide exactly one of new_prefix or count.",
+            summary="Укажите ровно один параметр: new_prefix или count.",
         )
 
     if count is not None:
@@ -285,7 +285,7 @@ def subnet_split(
                 child_prefix=None,
                 count=count,
                 subnets=[],
-                summary="count must be > 0.",
+                summary="count должен быть > 0.",
             )
         # Equal split count must be a power of two for CIDR-aligned subdivision.
         if count & (count - 1) != 0:
@@ -295,7 +295,7 @@ def subnet_split(
                 child_prefix=None,
                 count=count,
                 subnets=[],
-                summary="count must be a power of two (e.g., 2, 4, 8, 16) for equal CIDR splits.",
+                summary="count должен быть степенью двойки (например, 2, 4, 8, 16) для равного деления CIDR.",
             )
         add_bits = int(math.log2(count))
         new_prefix = net.prefixlen + add_bits
@@ -308,7 +308,7 @@ def subnet_split(
             child_prefix=new_prefix,
             count=None,
             subnets=[],
-            summary=f"new_prefix {new_prefix} is shorter than parent prefix {net.prefixlen}.",
+            summary=f"new_prefix {new_prefix} короче префикса родительской сети {net.prefixlen}.",
         )
     if new_prefix > (32 if net.version == 4 else 128):
         return SubnetSplitResult(
@@ -317,11 +317,11 @@ def subnet_split(
             child_prefix=new_prefix,
             count=None,
             subnets=[],
-            summary="new_prefix is out of range for this IP version.",
+            summary="new_prefix вне допустимого диапазона для этой версии IP.",
         )
 
     subs = [str(s) for s in net.subnets(new_prefix=new_prefix)]
-    summary = f"Split {net} into {len(subs)} subnets of /{new_prefix}."
+    summary = f"Разделено {net} на {len(subs)} подсетей /{new_prefix}."
     return SubnetSplitResult(
         success=True,
         parent_cidr=str(net),
@@ -362,12 +362,12 @@ def cidr_summarize(cidrs: list[str]) -> CidrSummarizeResult:
 
     parts: list[str] = []
     if out_v4:
-        parts.append(f"{len(out_v4)} IPv4 route(s)")
+        parts.append(f"{len(out_v4)} маршрут(а/ов) IPv4")
     if out_v6:
-        parts.append(f"{len(out_v6)} IPv6 route(s)")
+        parts.append(f"{len(out_v6)} маршрут(а/ов) IPv6")
     if not parts:
-        parts.append("0 routes")
-    summary = f"Summarized into {', '.join(parts)}."
+        parts.append("0 маршрутов")
+    summary = f"Суммаризовано в {', '.join(parts)}."
 
     return CidrSummarizeResult(
         success=len(invalid) == 0,
@@ -424,7 +424,7 @@ def check_overlaps(cidrs: list[str]) -> CheckOverlapsResult:
                 )
             )
 
-    summary = f"Found {len(conflicts)} overlap(s)." if conflicts else "No overlaps detected."
+    summary = f"Найдено пересечений: {len(conflicts)}." if conflicts else "Пересечений не обнаружено."
     if invalid:
         summary += f" Ignored {len(invalid)} invalid CIDR(s)."
 
@@ -490,11 +490,11 @@ def validate_vlan_map(vlan_map: dict[str, Any]) -> VlanMapValidationResult:
         warnings.append("Overlapping VLAN subnets detected (this is usually an error on-prem).")
 
     ok = not errors
-    summary = "VLAN map valid."
+    summary = "Карта VLAN корректна."
     if errors:
-        summary = f"VLAN map has {len(errors)} error(s)."
+        summary = f"В карте VLAN ошибок: {len(errors)}."
     elif overlaps:
-        summary = f"VLAN map valid but has {len(overlaps)} overlap(s)."
+        summary = f"Карта VLAN корректна, но содержит пересечений: {len(overlaps)}."
 
     return VlanMapValidationResult(
         success=ok,
@@ -517,7 +517,7 @@ def find_vlan_for_ip(ip: str, vlan_map: dict[str, Any]) -> VlanMatchResult:
             ip_normalized=None,
             match_type="NO_MATCH",
             matches=[],
-            summary=f"Invalid IP '{ip}': {e}",
+            summary=f"Некорректный IP-адрес '{ip}': {e}",
         )
 
     vlans, errors = _parse_vlan_map(vlan_map)
@@ -533,10 +533,10 @@ def find_vlan_for_ip(ip: str, vlan_map: dict[str, Any]) -> VlanMatchResult:
     match_type: str
     if len(matches) == 1:
         match_type = "ONE_MATCH"
-        summary = f"IP {addr} matches VLAN {matches[0].vlan_id} ({matches[0].cidr})."
+        summary = f"IP {addr} соответствует VLAN {matches[0].vlan_id} ({matches[0].cidr})."
     elif len(matches) == 0:
         match_type = "NO_MATCH"
-        summary = f"IP {addr} does not match any VLAN subnet in the provided map."
+        summary = f"IP {addr} не соответствует ни одной подсети VLAN в предоставленной карте."
     else:
         match_type = "MULTIPLE_MATCHES"
         summary = (
@@ -544,7 +544,7 @@ def find_vlan_for_ip(ip: str, vlan_map: dict[str, Any]) -> VlanMatchResult:
         )
 
     if errors:
-        summary += f" Note: VLAN map had {len(errors)} error(s); some entries were ignored."
+        summary += f" Примечание: в карте VLAN было {len(errors)} ошибок; часть записей проигнорирована."
 
     return VlanMatchResult(
         success=len(errors) == 0,
@@ -572,7 +572,7 @@ def ip_in_vlan(ip: str, vlan_id: str | int, vlan_map: dict[str, Any]) -> IpInVla
             in_vlan=False,
             reason_code="IP_INVALID",
             best_guess_vlan=None,
-            summary=f"Invalid IP '{ip}': {e}",
+            summary=f"Некорректный IP-адрес '{ip}': {e}",
             next_checks=[],
         )
 
@@ -589,7 +589,7 @@ def ip_in_vlan(ip: str, vlan_id: str | int, vlan_map: dict[str, Any]) -> IpInVla
             in_vlan=False,
             reason_code="VLAN_NOT_FOUND",
             best_guess_vlan=None,
-            summary=f"VLAN {vlan_key} not found in vlan_map.",
+            summary=f"VLAN {vlan_key} не найден в vlan_map.",
             next_checks=["Verify the VLAN map includes this VLAN ID for the correct site."],
         )
 
@@ -605,7 +605,7 @@ def ip_in_vlan(ip: str, vlan_id: str | int, vlan_map: dict[str, Any]) -> IpInVla
             in_vlan=False,
             reason_code="VERSION_MISMATCH",
             best_guess_vlan=None,
-            summary=f"No — IP is IPv{addr.version} but VLAN {vlan_key} subnet is IPv{net.version} ({net}).",
+            summary=f"Нет — IP имеет версию IPv{addr.version}, а подсеть VLAN {vlan_key} — IPv{net.version} ({net}).",
             next_checks=[],
         )
 
@@ -614,7 +614,7 @@ def ip_in_vlan(ip: str, vlan_id: str | int, vlan_map: dict[str, Any]) -> IpInVla
     best_guess: VlanMatch | None = None
 
     if in_vlan:
-        summary = f"Yes — {addr} belongs to VLAN {vlan_key} ({net})."
+        summary = f"Да — {addr} принадлежит VLAN {vlan_key} ({net})."
         reason = "IN_VLAN"
     else:
         # Provide a helpful best-guess VLAN for Tier 1/2 triage.
@@ -625,22 +625,22 @@ def ip_in_vlan(ip: str, vlan_id: str | int, vlan_map: dict[str, Any]) -> IpInVla
                 "Likely wrong switchport VLAN assignment or trunk tagging.",
                 "If DHCP: verify the DHCP scope/relay for the expected VLAN.",
             ]
-            summary = f"No — VLAN {vlan_key} is {net}; IP {addr} matches VLAN {best_guess.vlan_id} ({best_guess.cidr})."
+            summary = f"Нет — VLAN {vlan_key} это {net}; IP {addr} соответствует VLAN {best_guess.vlan_id} ({best_guess.cidr})."
         elif match.match_type == "MULTIPLE_MATCHES":
             next_checks = [
                 "Overlapping subnets detected in VLAN map; escalate to network engineering."
             ]
-            summary = f"No — IP {addr} matches multiple VLAN subnets (overlap)."
+            summary = f"Нет — IP {addr} соответствует нескольким подсетям VLAN (пересечение)."
         else:
             next_checks = [
                 "Verify the IP is correct and the VLAN map is current for this site.",
                 "If this is a transit/ptp/loopback range, it may not be in the VLAN map.",
             ]
-            summary = f"No — {addr} is not in VLAN {vlan_key} subnet {net}, and it did not match any VLAN subnet."
+            summary = f"Нет — {addr} не входит в подсеть {net} VLAN {vlan_key} и не соответствует ни одной подсети VLAN."
         reason = "NOT_IN_VLAN"
 
     if errors and not in_vlan:
-        summary += f" Note: VLAN map had {len(errors)} error(s); some entries were ignored."
+        summary += f" Примечание: в карте VLAN было {len(errors)} ошибок; часть записей проигнорирована."
 
     return IpInVlanResult(
         success=len(errors) == 0,
@@ -725,7 +725,7 @@ def plan_subnets(parent_cidr: str, requirements: list[dict[str, Any]]) -> PlanSu
             allocations=[],
             remaining=RemainingSpace(free_cidrs=[]),
             warnings=[f"Invalid parent CIDR: {e}"],
-            summary=f"Invalid parent CIDR '{parent_cidr}': {e}",
+            summary=f"Некорректный родительский CIDR '{parent_cidr}': {e}",
         )
 
     if parent.version != 4:
@@ -734,8 +734,8 @@ def plan_subnets(parent_cidr: str, requirements: list[dict[str, Any]]) -> PlanSu
             parent_cidr=str(parent),
             allocations=[],
             remaining=RemainingSpace(free_cidrs=[]),
-            warnings=["Only IPv4 planning is supported right now."],
-            summary="Only IPv4 planning is supported right now.",
+            warnings=["Сейчас поддерживается планирование только IPv4."],
+            summary="Сейчас поддерживается планирование только IPv4.",
         )
 
     # Parse and normalize requests.
@@ -771,7 +771,7 @@ def plan_subnets(parent_cidr: str, requirements: list[dict[str, Any]]) -> PlanSu
             allocations=[],
             remaining=RemainingSpace(free_cidrs=[str(parent)]),
             warnings=errors,
-            summary="Invalid requirements. See warnings for what to fix and an example payload.",
+            summary="Некорректные требования. Смотрите предупреждения о том, что исправить, и пример входных данных.",
         )
 
     # Build free list and apply avoid ranges.
@@ -864,7 +864,7 @@ def plan_subnets(parent_cidr: str, requirements: list[dict[str, Any]]) -> PlanSu
         warnings.append(f"Fragmentation warning: {len(free_collapsed)} free blocks remain.")
 
     ok = all(a.success for a in allocations) and not errors
-    summary = f"Allocated {sum(1 for a in allocations if a.success)}/{len(allocations)} VLANs from {parent}."
+    summary = f"Выделено {sum(1 for a in allocations if a.success)}/{len(allocations)} VLAN из {parent}."
     return PlanSubnetsResult(
         success=ok,
         parent_cidr=str(parent),

@@ -295,7 +295,7 @@ def validate_target(target: str) -> tuple[bool, str | None]:
         ]
         for endpoint in cloud_metadata:
             if target.lower() == endpoint.lower() or target == endpoint:
-                return False, f"Access to cloud metadata endpoint '{target}' is blocked"
+                return False, f"Доступ к облачному endpoint '{target}' заблокирован"
 
     # Resolve hostname to check IP-based rules
     resolved_ip = None
@@ -308,7 +308,7 @@ def validate_target(target: str) -> tuple[bool, str | None]:
     # Check private IP blocking
     if config.security.block_private and resolved_ip:
         if _is_private_ip(resolved_ip):
-            return False, f"Access to private IP '{target}' ({resolved_ip}) is blocked"
+            return False, f"Доступ к приватному IP '{target}' ({resolved_ip}) заблокирован"
 
     # Check allowlist (if configured, ONLY these are allowed)
     if config.security.allowed_targets:
@@ -323,12 +323,12 @@ def validate_target(target: str) -> tuple[bool, str | None]:
                 break
 
         if not allowed:
-            return False, f"Target '{target}' is not in the allowlist"
+            return False, f"'{target}' не входит в список разрешённых (allowlist)"
 
     # Check blocklist
     for pattern in config.security.blocked_targets:
         if _matches_pattern(target, pattern):
-            return False, f"Target '{target}' matches blocked pattern '{pattern}'"
+            return False, f"Цель '{target}' совпадает с заблокированным шаблоном '{pattern}'"
         # Also check resolved IP
         if resolved_ip and _matches_pattern(resolved_ip, pattern):
             return False, f"Target '{target}' resolves to blocked IP matching '{pattern}'"

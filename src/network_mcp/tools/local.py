@@ -273,7 +273,7 @@ def get_interfaces() -> InterfacesResult:
             else:
                 return InterfacesResult(
                     success=False,
-                    summary=f"Failed to get interfaces: {output}",
+                    summary=f"Не удалось получить список интерфейсов: {output}",
                 )
         else:
             interfaces = _parse_linux_ip_addr(output)
@@ -283,7 +283,7 @@ def get_interfaces() -> InterfacesResult:
         if not success:
             return InterfacesResult(
                 success=False,
-                summary=f"Failed to get interfaces: {output}",
+                summary=f"Не удалось получить список интерфейсов: {output}",
             )
         interfaces = _parse_macos_ifconfig(output)
 
@@ -292,14 +292,14 @@ def get_interfaces() -> InterfacesResult:
         if not success:
             return InterfacesResult(
                 success=False,
-                summary=f"Failed to get interfaces: {output}",
+                summary=f"Не удалось получить список интерфейсов: {output}",
             )
         interfaces = _parse_windows_ipconfig(output)
 
     else:
         return InterfacesResult(
             success=False,
-            summary=f"Unsupported platform: {plat}",
+            summary=f"Неподдерживаемая платформа: {plat}",
         )
 
     # Find default interface (one with most IPv4 addresses or first UP interface)
@@ -353,11 +353,11 @@ def get_interfaces() -> InterfacesResult:
 
     # Build summary
     up_count = sum(1 for i in interfaces if i.status == "up")
-    summary = f"Found {len(interfaces)} interfaces ({up_count} up)"
+    summary = f"Найдено интерфейсов: {len(interfaces)} ({up_count} активных)"
     if default_iface:
-        summary += f". Primary: {default_iface}"
+        summary += f". Основной интерфейс: {default_iface}"
     if primary_addr:
-        summary += f" (primary IP: {primary_addr})"
+        summary += f" (основной IP: {primary_addr})"
 
     return InterfacesResult(
         success=True,
@@ -538,7 +538,7 @@ def get_routes() -> RoutesResult:
         if not success:
             return RoutesResult(
                 success=False,
-                summary=f"Failed to get routes: {output}",
+                summary=f"Не удалось получить маршруты: {output}",
             )
         routes, default_gw = _parse_linux_routes(output)
 
@@ -547,7 +547,7 @@ def get_routes() -> RoutesResult:
         if not success:
             return RoutesResult(
                 success=False,
-                summary=f"Failed to get routes: {output}",
+                summary=f"Не удалось получить маршруты: {output}",
             )
         routes, default_gw = _parse_macos_routes(output)
 
@@ -556,19 +556,19 @@ def get_routes() -> RoutesResult:
         if not success:
             return RoutesResult(
                 success=False,
-                summary=f"Failed to get routes: {output}",
+                summary=f"Не удалось получить маршруты: {output}",
             )
         routes, default_gw = _parse_windows_routes(output)
 
     else:
         return RoutesResult(
             success=False,
-            summary=f"Unsupported platform: {plat}",
+            summary=f"Неподдерживаемая платформа: {plat}",
         )
 
-    summary = f"Found {len(routes)} routes"
+    summary = f"Найдено маршрутов: {len(routes)}"
     if default_gw:
-        summary += f". Default gateway: {default_gw}"
+        summary += f". Шлюз по умолчанию: {default_gw}"
 
     return RoutesResult(
         success=True,
@@ -668,10 +668,10 @@ def get_dns_config() -> DnsConfigResult:
     if not nameservers:
         return DnsConfigResult(
             success=False,
-            summary="Could not determine DNS configuration",
+            summary="Не удалось определить конфигурацию DNS",
         )
 
-    summary = f"DNS servers: {', '.join(nameservers)}"
+    summary = f"DNS-серверы: {', '.join(nameservers)}"
     if search_domains:
         summary += f". Search domains: {', '.join(search_domains)}"
 
@@ -800,7 +800,7 @@ def get_arp_table() -> ArpTableResult:
             else:
                 return ArpTableResult(
                     success=False,
-                    summary=f"Failed to get ARP table: {output}",
+                    summary=f"Не удалось получить ARP-таблицу: {output}",
                 )
         else:
             entries = _parse_linux_arp(output)
@@ -810,7 +810,7 @@ def get_arp_table() -> ArpTableResult:
         if not success:
             return ArpTableResult(
                 success=False,
-                summary=f"Failed to get ARP table: {output}",
+                summary=f"Не удалось получить ARP-таблицу: {output}",
             )
         entries = _parse_macos_arp(output)
 
@@ -819,17 +819,17 @@ def get_arp_table() -> ArpTableResult:
         if not success:
             return ArpTableResult(
                 success=False,
-                summary=f"Failed to get ARP table: {output}",
+                summary=f"Не удалось получить ARP-таблицу: {output}",
             )
         entries = _parse_windows_arp(output)
 
     else:
         return ArpTableResult(
             success=False,
-            summary=f"Unsupported platform: {plat}",
+            summary=f"Неподдерживаемая платформа: {plat}",
         )
 
-    summary = f"ARP table has {len(entries)} entries"
+    summary = f"ARP-таблица содержит {len(entries)} записей"
 
     return ArpTableResult(
         success=True,
@@ -1051,7 +1051,7 @@ def get_connections(
             else:
                 return ConnectionsResult(
                     success=False,
-                    summary=f"Failed to get connections: {output}",
+                    summary=f"Не удалось получить соединения: {output}",
                 )
         else:
             connections = _parse_linux_ss(output)
@@ -1061,7 +1061,7 @@ def get_connections(
         if not success:
             return ConnectionsResult(
                 success=False,
-                summary=f"Failed to get connections: {output}",
+                summary=f"Не удалось получить соединения: {output}",
             )
         connections = _parse_netstat(output)
 
@@ -1070,14 +1070,14 @@ def get_connections(
         if not success:
             return ConnectionsResult(
                 success=False,
-                summary=f"Failed to get connections: {output}",
+                summary=f"Не удалось получить соединения: {output}",
             )
         connections = _parse_netstat(output)
 
     else:
         return ConnectionsResult(
             success=False,
-            summary=f"Unsupported platform: {plat}",
+            summary=f"Неподдерживаемая платформа: {plat}",
         )
 
     # Apply filters
@@ -1098,7 +1098,7 @@ def get_connections(
     )
 
     summary = (
-        f"Found {len(connections)} connections ({listening} listening, {established} established)"
+        f"Найдено соединений: {len(connections)} ({listening} слушают, {established} установлено)"
     )
 
     return ConnectionsResult(
@@ -1149,12 +1149,12 @@ def get_public_ip(timeout: int = 10) -> PublicIpResult:
                         success=True,
                         public_ip=public_ip,
                         service_used=service_name,
-                        summary=f"Public IP: {public_ip} (via {service_name})",
+                        summary=f"Публичный IP: {public_ip} (через {service_name})",
                     )
         except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, Exception):
             continue
 
     return PublicIpResult(
         success=False,
-        summary="Could not determine public IP address. Check internet connectivity.",
+        summary="Не удалось определить публичный IP-адрес. Проверьте подключение к интернету.",
     )

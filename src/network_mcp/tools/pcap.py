@@ -109,7 +109,7 @@ def pcap_summary(
             success=False,
             file_path=file_path,
             packet_count=0,
-            summary=f"Access denied: {error}",
+            summary=f"Доступ запрещён: {error}",
         )
     file_path = resolved_path
 
@@ -118,7 +118,7 @@ def pcap_summary(
             success=False,
             file_path=file_path,
             packet_count=0,
-            summary=f"File not found: {file_path}",
+            summary=f"Файл не найден: {file_path}",
         )
 
     try:
@@ -128,7 +128,7 @@ def pcap_summary(
             success=False,
             file_path=file_path,
             packet_count=0,
-            summary=f"Failed to read pcap file: {str(e)}",
+            summary=f"Не удалось прочитать pcap-файл: {str(e)}",
         )
 
     if not packets:
@@ -136,7 +136,7 @@ def pcap_summary(
             success=True,
             file_path=file_path,
             packet_count=0,
-            summary="Pcap file is empty (no packets)",
+            summary="Pcap-файл пуст (нет пакетов)",
         )
 
     # Collect statistics
@@ -188,7 +188,7 @@ def pcap_summary(
     top_destinations = [{"ip": ip, "packets": count} for ip, count in dst_ips.most_common(5)]
 
     # Build summary
-    summary_parts = [f"Pcap contains {len(packets)} packets"]
+    summary_parts = [f"Pcap содержит {len(packets)} пакетов"]
     if duration:
         summary_parts.append(f"spanning {duration:.2f} seconds")
 
@@ -204,7 +204,7 @@ def pcap_summary(
 
     if tcp_issues:
         issue_str = ", ".join(f"{k}: {v}" for k, v in tcp_issues.items())
-        summary_parts.append(f"TCP issues detected: {issue_str}")
+        summary_parts.append(f"Обнаружены проблемы TCP: {issue_str}")
 
     return PcapSummaryResult(
         success=True,
@@ -351,7 +351,7 @@ def analyze_throughput(
             top_n=0,
             sort_by=sort_by,
             conversations=[],
-            summary=f"Access denied: {error}",
+            summary=f"Доступ запрещён: {error}",
         )
     file_path = resolved_path
 
@@ -364,7 +364,7 @@ def analyze_throughput(
             top_n=0,
             sort_by=sort_by,
             conversations=[],
-            summary=f"File not found: {file_path}",
+            summary=f"Файл не найден: {file_path}",
         )
 
     try:
@@ -378,7 +378,7 @@ def analyze_throughput(
             top_n=0,
             sort_by=sort_by,
             conversations=[],
-            summary=f"Failed to read pcap file: {e}",
+            summary=f"Не удалось прочитать pcap-файл: {e}",
         )
 
     # Aggregate bidirectional conversations with per-direction byte counters.
@@ -525,12 +525,12 @@ def analyze_throughput(
     if top:
         top0 = top[0]
         if top0.mbps_total is not None and top0.duration_seconds is not None:
-            top_desc = f"Top flow {top0.direction} at ~{top0.mbps_total} Mbps over {top0.duration_seconds:.2f}s"
+            top_desc = f"Основной поток {top0.direction}, ~{top0.mbps_total} Мбит/с за {top0.duration_seconds:.2f} с"
         else:
-            top_desc = f"Top flow {top0.direction} ({top0.bytes_total} bytes)"
-        summary = f"Throughput analysis: {len(conversations)} conversations from {len(packets)} packets. {top_desc}"
+            top_desc = f"Основной поток {top0.direction} ({top0.bytes_total} байт)"
+        summary = f"Анализ пропускной способности: {len(conversations)} потоков из {len(packets)} пакетов. {top_desc}"
     else:
-        summary = f"Throughput analysis: 0 conversations from {len(packets)} packets"
+        summary = f"Анализ пропускной способности: 0 потоков из {len(packets)} пакетов"
 
     return AnalyzeThroughputResult(
         success=True,
@@ -571,7 +571,7 @@ def find_tcp_issues(
             total_tcp_packets=0,
             issues=[],
             has_issues=False,
-            summary=f"Access denied: {error}",
+            summary=f"Доступ запрещён: {error}",
         )
     file_path = resolved_path
 
@@ -582,7 +582,7 @@ def find_tcp_issues(
             total_tcp_packets=0,
             issues=[],
             has_issues=False,
-            summary=f"File not found: {file_path}",
+            summary=f"Файл не найден: {file_path}",
         )
 
     try:
@@ -594,7 +594,7 @@ def find_tcp_issues(
             total_tcp_packets=0,
             issues=[],
             has_issues=False,
-            summary=f"Failed to read pcap file: {str(e)}",
+            summary=f"Не удалось прочитать pcap-файл: {str(e)}",
         )
 
     # Track TCP state per flow
@@ -705,14 +705,14 @@ def find_tcp_issues(
 
     # Build summary
     if not issues:
-        summary = f"No TCP issues detected in {total_tcp} TCP packets"
+        summary = f"Проблем TCP не обнаружено в {total_tcp} TCP-пакетах"
     else:
         issue_summary = ", ".join(f"{i.count} {i.issue_type}s" for i in issues)
         high_severity = [i for i in issues if i.severity == "high"]
         if high_severity:
-            summary = f"ATTENTION: High severity TCP issues detected. {issue_summary}. Immediate investigation recommended."
+            summary = f"ВНИМАНИЕ: Обнаружены серьёзные проблемы TCP. {issue_summary}. Рекомендуется немедленное расследование."
         else:
-            summary = f"TCP issues detected in {total_tcp} packets: {issue_summary}"
+            summary = f"Обнаружены проблемы TCP в {total_tcp} пакетах: {issue_summary}"
 
     return TcpIssuesResult(
         success=True,
@@ -749,7 +749,7 @@ def analyze_dns_traffic(
             total_queries=0,
             total_responses=0,
             unique_domains=0,
-            summary=f"Access denied: {error}",
+            summary=f"Доступ запрещён: {error}",
         )
     file_path = resolved_path
 
@@ -761,7 +761,7 @@ def analyze_dns_traffic(
             total_queries=0,
             total_responses=0,
             unique_domains=0,
-            summary=f"File not found: {file_path}",
+            summary=f"Файл не найден: {file_path}",
         )
 
     try:
@@ -774,7 +774,7 @@ def analyze_dns_traffic(
             total_queries=0,
             total_responses=0,
             unique_domains=0,
-            summary=f"Failed to read pcap file: {str(e)}",
+            summary=f"Не удалось прочитать pcap-файл: {str(e)}",
         )
 
     # Track DNS statistics
@@ -861,17 +861,17 @@ def analyze_dns_traffic(
     top_domains = [{"domain": domain, "count": count} for domain, count in domains.most_common(10)]
 
     # Build summary
-    summary_parts = [f"DNS analysis: {total_queries} queries, {total_responses} responses"]
+    summary_parts = [f"Анализ DNS: {total_queries} запросов, {total_responses} ответов"]
 
     if failed:
-        summary_parts.append(f"{len(failed)} failed queries (NXDOMAIN/SERVFAIL)")
+        summary_parts.append(f"{len(failed)} невыполненных запросов (NXDOMAIN/SERVFAIL)")
 
     if slow_queries:
-        summary_parts.append(f"{len(slow_queries)} slow queries (>100ms)")
+        summary_parts.append(f"{len(slow_queries)} медленных запросов (>100 мс)")
 
     if top_domains:
         top = top_domains[0]
-        summary_parts.append(f"Most queried: {top['domain']} ({top['count']} times)")
+        summary_parts.append(f"Чаще запрашивали: {top['domain']} ({top['count']} раз)")
 
     return DnsAnalysisResult(
         success=True,
@@ -921,7 +921,7 @@ def filter_packets(
             total_packets_scanned=0,
             matching_packets=0,
             packets=[],
-            summary=f"Access denied: {error}",
+            summary=f"Доступ запрещён: {error}",
         )
     file_path = resolved_path
 
@@ -933,7 +933,7 @@ def filter_packets(
             total_packets_scanned=0,
             matching_packets=0,
             packets=[],
-            summary=f"File not found: {file_path}",
+            summary=f"Файл не найден: {file_path}",
         )
 
     try:
@@ -946,7 +946,7 @@ def filter_packets(
             total_packets_scanned=0,
             matching_packets=0,
             packets=[],
-            summary=f"Failed to read pcap file: {str(e)}",
+            summary=f"Не удалось прочитать pcap-файл: {str(e)}",
         )
 
     # Build filter description
@@ -1062,7 +1062,7 @@ def filter_packets(
                     )
                 )
 
-    summary = f"Filter '{filter_expr}': {match_count} packets matched out of {len(packets)} scanned"
+    summary = f"Фильтр '{filter_expr}': найдено пакетов {match_count} из {len(packets)} просмотренных"
     if match_count > max_results:
         summary += f" (showing first {max_results})"
 
@@ -1101,7 +1101,7 @@ def get_protocol_hierarchy(
             total_packets=0,
             total_bytes=0,
             hierarchy={},
-            summary=f"Access denied: {error}",
+            summary=f"Доступ запрещён: {error}",
         )
     file_path = resolved_path
 
@@ -1112,7 +1112,7 @@ def get_protocol_hierarchy(
             total_packets=0,
             total_bytes=0,
             hierarchy={},
-            summary=f"File not found: {file_path}",
+            summary=f"Файл не найден: {file_path}",
         )
 
     try:
@@ -1124,7 +1124,7 @@ def get_protocol_hierarchy(
             total_packets=0,
             total_bytes=0,
             hierarchy={},
-            summary=f"Failed to read pcap file: {str(e)}",
+            summary=f"Не удалось прочитать pcap-файл: {str(e)}",
         )
 
     # Track protocol stats
@@ -1166,9 +1166,9 @@ def get_protocol_hierarchy(
     if top_protocols:
         top_3 = top_protocols[:3]
         proto_summary = ", ".join(f"{p['protocol']} ({p['percent']}%)" for p in top_3)
-        summary = f"Protocol breakdown of {total_pkts} packets: {proto_summary}"
+        summary = f"Разбивка по протоколам {total_pkts} пакетов: {proto_summary}"
     else:
-        summary = "No packets found in capture"
+        summary = "В захвате не найдено пакетов"
 
     return ProtocolHierarchyResult(
         success=True,
@@ -1217,8 +1217,8 @@ def custom_scapy_filter(
             total_packets_scanned=0,
             matching_packets=0,
             packets=[],
-            error=f"Access denied: {error}",
-            summary=f"Access denied: {error}",
+            error=f"Доступ запрещён: {error}",
+            summary=f"Доступ запрещён: {error}",
         )
     file_path = resolved_path
 
@@ -1233,7 +1233,7 @@ def custom_scapy_filter(
             matching_packets=0,
             packets=[],
             error=error_msg,
-            summary=f"Filter rejected: {error_msg}",
+            summary=f"Фильтр отклонён: {error_msg}",
         )
 
     # Use config default if max_packets not specified
@@ -1249,8 +1249,8 @@ def custom_scapy_filter(
             total_packets_scanned=0,
             matching_packets=0,
             packets=[],
-            error=f"File not found: {file_path}",
-            summary=f"File not found: {file_path}",
+            error=f"Файл не найден: {file_path}",
+            summary=f"Файл не найден: {file_path}",
         )
 
     try:
@@ -1264,7 +1264,7 @@ def custom_scapy_filter(
             matching_packets=0,
             packets=[],
             error=str(e),
-            summary=f"Failed to read pcap file: {str(e)}",
+            summary=f"Не удалось прочитать pcap-файл: {str(e)}",
         )
 
     # Build a safe filter function from the expression (AST-validated)
@@ -1543,8 +1543,8 @@ def custom_scapy_filter(
             total_packets_scanned=0,
             matching_packets=0,
             packets=[],
-            error=f"Invalid filter expression: {str(e)}",
-            summary=f"Invalid filter expression: {str(e)}",
+            error=f"Некорректное выражение фильтра: {str(e)}",
+            summary=f"Некорректное выражение фильтра: {str(e)}",
         )
 
     matching = []
@@ -1603,7 +1603,7 @@ def custom_scapy_filter(
             # Skip packets that cause filter errors
             continue
 
-    summary = f"Custom filter '{filter_expression}': {match_count} packets matched out of {len(packets)} scanned"
+    summary = f"Свободный фильтр '{filter_expression}': найдено пакетов {match_count} из {len(packets)} просмотренных"
     if match_count > max_results:
         summary += f" (showing first {max_results})"
 

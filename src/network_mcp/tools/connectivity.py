@@ -112,7 +112,7 @@ def ping(
             packets_sent=0,
             packets_received=0,
             packet_loss_percent=100.0,
-            summary=f"Target blocked by security policy: {error}",
+            summary=f"Цель заблокирована политикой безопасности: {error}",
         )
 
     system = _get_system()
@@ -132,7 +132,7 @@ def ping(
                 packets_sent=0,
                 packets_received=0,
                 packet_loss_percent=100.0,
-                summary=f"Failed to resolve hostname '{target}' to an IP address",
+                summary=f"Не удалось разрешить имя хоста '{target}' в IP-адрес",
             )
 
     # Build ping command based on OS
@@ -157,7 +157,7 @@ def ping(
             packets_sent=count,
             packets_received=0,
             packet_loss_percent=100.0,
-            summary=f"Ping to {target} timed out - host may be unreachable or blocking ICMP",
+            summary=f"Пинг до {target} превысил таймаут — хост может быть недоступен или блокировать ICMP",
         )
     except FileNotFoundError:
         return PingResult(
@@ -167,7 +167,7 @@ def ping(
             packets_sent=0,
             packets_received=0,
             packet_loss_percent=100.0,
-            summary="Ping command not found on system",
+            summary="Команда ping не найдена в системе",
         )
 
     # Parse output
@@ -224,14 +224,14 @@ def ping(
     # Build summary
     if success:
         if packet_loss == 0:
-            summary = f"{target} is reachable. {packets_received}/{packets_sent} packets received, avg latency {avg_latency:.1f}ms"
+            summary = f"{target} доступен. Получено {packets_received}/{packets_sent} пакетов, средняя задержка {avg_latency:.1f} мс"
         elif avg_latency is not None:
-            summary = f"{target} is reachable but experiencing {packet_loss:.0f}% packet loss. Avg latency {avg_latency:.1f}ms when responding"
+            summary = f"{target} доступен, но наблюдается потеря {packet_loss:.0f}% пакетов. Средняя задержка при ответе {avg_latency:.1f} мс"
         else:
-            summary = f"{target} is reachable but experiencing {packet_loss:.0f}% packet loss (no latency data parsed)"
+            summary = f"{target} доступен, но наблюдается потеря {packet_loss:.0f}% пакетов (нет данных о задержке)"
     else:
         summary = (
-            f"{target} is unreachable - no ICMP replies received. Host may be down or blocking ICMP"
+            f"{target} недоступен — не получено ICMP-ответов. Хост может быть выключен или блокировать ICMP"
         )
 
     return PingResult(
@@ -274,7 +274,7 @@ def traceroute(
             hops=[],
             reached_destination=False,
             total_hops=0,
-            summary=f"Target blocked by security policy: {error}",
+            summary=f"Цель заблокирована политикой безопасности: {error}",
         )
 
     system = _get_system()
@@ -293,7 +293,7 @@ def traceroute(
                 hops=[],
                 reached_destination=False,
                 total_hops=0,
-                summary=f"Failed to resolve hostname '{target}'",
+                summary=f"Не удалось разрешить имя хоста '{target}'",
             )
 
     # Build traceroute command
@@ -320,7 +320,7 @@ def traceroute(
             hops=[],
             reached_destination=False,
             total_hops=0,
-            summary=f"Traceroute to {target} timed out",
+            summary=f"Traceroute до {target} превысил таймаут",
         )
     except FileNotFoundError:
         return TracerouteResult(
@@ -330,7 +330,7 @@ def traceroute(
             hops=[],
             reached_destination=False,
             total_hops=0,
-            summary="Traceroute command not found on system",
+            summary="Команда traceroute не найдена в системе",
         )
 
     # Parse output
@@ -424,13 +424,13 @@ def traceroute(
 
     # Build summary
     if reached_destination:
-        summary = f"Route to {target} traverses {len(hops)} hops and reaches destination"
+        summary = f"Маршрут до {target} проходит через {len(hops)} хоп(ов) и достигает цели"
         if issues:
-            summary += f". Issues detected: {'; '.join(issues)}"
+            summary += f". Проблемы: {'; '.join(issues)}"
     else:
-        summary = f"Route to {target} traced {len(hops)} hops but did not reach destination"
+        summary = f"Маршрут до {target} прослежен на {len(hops)} хоп(ов), но цель не достигнута"
         if issues:
-            summary += f". Issues: {'; '.join(issues)}"
+            summary += f". Проблемы: {'; '.join(issues)}"
 
     return TracerouteResult(
         success=True,
@@ -468,7 +468,7 @@ def dns_lookup(
             query_type="forward",
             records=[],
             nameserver=nameserver,
-            summary=f"Target blocked by security policy: {error}",
+            summary=f"Цель заблокирована политикой безопасности: {error}",
         )
 
     resolver = dns.resolver.Resolver()
@@ -506,11 +506,11 @@ def dns_lookup(
         # Build summary
         if is_reverse:
             hostnames = [r.value for r in records]
-            summary = f"Reverse DNS for {query}: {', '.join(hostnames)}"
+            summary = f"Обратный DNS для {query}: {', '.join(hostnames)}"
         else:
             values = [r.value for r in records[:3]]  # Limit to first 3 for summary
             more = f" (+{len(records) - 3} more)" if len(records) > 3 else ""
-            summary = f"{query} resolves to: {', '.join(values)}{more}"
+            summary = f"{query} разрешается в: {', '.join(values)}{more}"
 
         return DnsLookupResult(
             success=True,
@@ -530,7 +530,7 @@ def dns_lookup(
             records=[],
             response_time_ms=(time.time() - start_time) * 1000,
             nameserver=nameserver,
-            summary=f"DNS lookup failed: {query} does not exist (NXDOMAIN)",
+            summary=f"DNS-запрос не выполнен: {query} не существует (NXDOMAIN)",
         )
     except dns.resolver.NoAnswer:
         return DnsLookupResult(
@@ -540,7 +540,7 @@ def dns_lookup(
             records=[],
             response_time_ms=(time.time() - start_time) * 1000,
             nameserver=nameserver,
-            summary=f"DNS lookup returned no {record_type} records for {query}",
+            summary=f"DNS-запрос не вернул записей типа {record_type} для {query}",
         )
     except dns.resolver.Timeout:
         return DnsLookupResult(
@@ -549,7 +549,7 @@ def dns_lookup(
             query_type="reverse" if is_reverse else "forward",
             records=[],
             nameserver=nameserver,
-            summary=f"DNS lookup timed out for {query}",
+            summary=f"DNS-запрос для {query} превысил таймаут",
         )
     except Exception as e:
         return DnsLookupResult(
@@ -558,7 +558,7 @@ def dns_lookup(
             query_type="reverse" if is_reverse else "forward",
             records=[],
             nameserver=nameserver,
-            summary=f"DNS lookup failed: {str(e)}",
+            summary=f"DNS-запрос не выполнен: {str(e)}",
         )
 
 
@@ -590,7 +590,7 @@ def port_check(
             response_time_ms=None,
             banner=None,
             service_hint=None,
-            summary=f"Target blocked by security policy: {error}",
+            summary=f"Цель заблокирована политикой безопасности: {error}",
         )
 
     # Common port to service mapping
@@ -654,15 +654,15 @@ def port_check(
                 except (socket.timeout, ConnectionResetError):
                     pass
 
-            summary = f"Port {port} on {target} is OPEN"
+            summary = f"Порт {port} на {target} ОТКРЫТ"
             if service_hint:
                 summary += f" ({service_hint})"
-            summary += f". Response time: {response_time:.1f}ms"
+            summary += f". Время ответа: {response_time:.1f} мс"
         else:
             is_open = False
-            summary = f"Port {port} on {target} is CLOSED or filtered"
+            summary = f"Порт {port} на {target} ЗАКРЫТ или фильтруется"
             if service_hint:
-                summary += f" (expected: {service_hint})"
+                summary += f" (ожидалось: {service_hint})"
 
         return PortCheckResult(
             success=True,
@@ -684,7 +684,7 @@ def port_check(
             response_time_ms=None,
             banner=None,
             service_hint=service_hint,
-            summary=f"Port {port} on {target} timed out - likely filtered by firewall",
+            summary=f"Порт {port} на {target} превысил таймаут — вероятно, фильтруется межсетевым экраном",
         )
     except socket.gaierror:
         return PortCheckResult(
@@ -695,7 +695,7 @@ def port_check(
             response_time_ms=None,
             banner=None,
             service_hint=service_hint,
-            summary=f"Failed to resolve hostname '{target}'",
+            summary=f"Не удалось разрешить имя хоста '{target}'",
         )
     except Exception as e:
         return PortCheckResult(
@@ -706,7 +706,7 @@ def port_check(
             response_time_ms=None,
             banner=None,
             service_hint=service_hint,
-            summary=f"Port check failed: {str(e)}",
+            summary=f"Проверка порта не удалась: {str(e)}",
         )
     finally:
         sock.close()
@@ -740,7 +740,7 @@ def mtr(
             hops=[],
             report_cycles=count,
             reached_destination=False,
-            summary=f"Target blocked by security policy: {error}",
+            summary=f"Цель заблокирована политикой безопасности: {error}",
         )
 
     # Check if mtr is available
@@ -767,8 +767,8 @@ def mtr(
                 "ping": pg.model_dump(),
             },
             summary=(
-                "mtr is not installed on this system. Returning traceroute+ping fallback results. "
-                "Install mtr to get per-hop loss/latency statistics."
+                "mtr не установлен в этой системе. Возвращаются резервные результаты traceroute+ping. "
+                "Установите mtr для получения статистики потерь и задержек по каждому хопу."
             ),
         )
 
@@ -785,7 +785,7 @@ def mtr(
                 hops=[],
                 report_cycles=count,
                 reached_destination=False,
-                summary=f"Failed to resolve hostname '{target}'",
+                summary=f"Не удалось разрешить имя хоста '{target}'",
             )
 
     # Run MTR in report mode
@@ -807,7 +807,7 @@ def mtr(
             hops=[],
             report_cycles=count,
             reached_destination=False,
-            summary=f"MTR to {target} timed out",
+            summary=f"MTR до {target} превысил таймаут",
         )
     except Exception as e:
         return MtrResult(
@@ -817,7 +817,7 @@ def mtr(
             hops=[],
             report_cycles=count,
             reached_destination=False,
-            summary=f"MTR failed: {str(e)}",
+            summary=f"MTR не выполнен: {str(e)}",
         )
 
     # Parse MTR output
@@ -907,16 +907,16 @@ def mtr(
 
     # Build summary
     if reached_destination:
-        summary = f"MTR to {target}: {len(hops)} hops, destination reached"
+        summary = f"MTR до {target}: пройдено {len(hops)} хоп(ов), цель достигнута"
         if hops:
             final_hop = hops[-1]
-            summary += f". Final hop latency: {final_hop.avg_ms:.1f}ms avg"
+            summary += f". Средняя задержка финального хопа: {final_hop.avg_ms:.1f} мс"
         if issues:
-            summary += f". Issues: {'; '.join(issues[:3])}"
+            summary += f". Проблемы: {'; '.join(issues[:3])}"
     else:
-        summary = f"MTR to {target}: traced {len(hops)} hops, destination not reached"
+        summary = f"MTR до {target}: прослежено {len(hops)} хоп(ов), цель не достигнута"
         if issues:
-            summary += f". Issues: {'; '.join(issues[:3])}"
+            summary += f". Проблемы: {'; '.join(issues[:3])}"
 
     return MtrResult(
         success=True,
@@ -1012,7 +1012,7 @@ def batch_ping(
             BatchPingTargetResult(
                 target=blocked["target"],
                 success=False,
-                error=f"Target blocked: {blocked['error']}",
+                error=f"Цель заблокирована: {blocked['error']}",
             )
         )
 
@@ -1024,13 +1024,13 @@ def batch_ping(
     reachable = [r.target for r in results if r.success and r.packets_received > 0]
     unreachable = [r.target for r in results if not r.success or r.packets_received == 0]
 
-    summary_parts = [f"Batch ping: {successful}/{len(results)} targets reachable"]
+    summary_parts = [f"Пакетный пинг: доступно {successful}/{len(results)} целей"]
     if reachable and len(reachable) <= 5:
-        summary_parts.append(f"Reachable: {', '.join(reachable)}")
+        summary_parts.append(f"Доступны: {', '.join(reachable)}")
     if unreachable and len(unreachable) <= 5:
-        summary_parts.append(f"Unreachable: {', '.join(unreachable)}")
+        summary_parts.append(f"Недоступны: {', '.join(unreachable)}")
     if blocked_targets:
-        summary_parts.append(f"{len(blocked_targets)} targets blocked by policy")
+        summary_parts.append(f"{len(blocked_targets)} целей заблокировано политикой")
 
     return BatchPingResult(
         success=True,
@@ -1077,7 +1077,7 @@ def batch_port_check(
                 open_ports=0,
                 closed_ports=0,
                 results=[],
-                summary=f"Target blocked: {error}",
+                summary=f"Цель заблокирована: {error}",
             )
 
     results: list[BatchPortResult] = []
@@ -1121,9 +1121,9 @@ def batch_port_check(
         open_str = ", ".join(str(p) for p in sorted(open_ports_list)[:10])
         if len(open_ports_list) > 10:
             open_str += f" (+{len(open_ports_list) - 10} more)"
-        summary = f"Port scan of {target}: {len(open_ports_list)} open, {closed_count} closed. Open: {open_str}"
+        summary = f"Скан портов {target}: открыто {len(open_ports_list)}, закрыто {closed_count}. Открыты: {open_str}"
     else:
-        summary = f"Port scan of {target}: No open ports found among {len(ports)} checked"
+        summary = f"Скан портов {target}: открытых портов не найдено среди {len(ports)} проверенных"
 
     return BatchPortCheckResult(
         success=True,
@@ -1192,9 +1192,9 @@ def batch_dns_lookup(
     # Build summary
     failed_queries = [r.query for r in results if not r.success]
 
-    summary_parts = [f"Batch DNS: {successful}/{len(results)} queries resolved"]
+    summary_parts = [f"Пакетный DNS: разрешено {successful}/{len(results)} запросов"]
     if failed_queries and len(failed_queries) <= 5:
-        summary_parts.append(f"Failed: {', '.join(failed_queries)}")
+        summary_parts.append(f"Не выполнено: {', '.join(failed_queries)}")
 
     return BatchDnsResult(
         success=True,

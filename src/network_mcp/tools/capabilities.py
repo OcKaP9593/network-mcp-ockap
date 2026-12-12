@@ -42,8 +42,8 @@ def capabilities() -> CapabilitiesResult:
     }
 
     mtr_ok = next((d.available for d in deps if d.name == "mtr"), False)
-    summary = f"network-mcp {__version__} on {platform.system().lower()} (Python {platform.python_version()}). "
-    summary += "mtr available." if mtr_ok else "mtr not installed (mtr tool will use fallbacks)."
+    summary = f"network-mcp {__version__} на {platform.system().lower()} (Python {platform.python_version()}). "
+    summary += "mtr доступен." if mtr_ok else "mtr не установлен (инструмент mtr будет использовать резервный вариант)."
 
     return CapabilitiesResult(
         success=True,
