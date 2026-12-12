@@ -10,6 +10,7 @@ Cross-platform tools for getting local network configuration:
 Supports Linux, macOS, and Windows.
 """
 
+import ipaddress
 import platform
 import re
 import subprocess
@@ -309,11 +310,54 @@ def get_interfaces() -> InterfacesResult:
                 default_iface = iface.name
                 break
 
+    # Determine the primary IPv4 on each interface: the address that lies in
+    # the same subnet as the default gateway. On hosts with multiple addresses
+    # on one NIC (e.g. a secondary IP), this picks the real primary address.
+    try:
+        default_gateway = get_routes().default_gateway
+    except Exception:
+        default_gateway = None
+
+    primary_addr = None
+    if default_gateway:
+        try:
+            gw = ipaddress.ip_address(default_gateway)
+            for iface in interfaces:
+                if not iface.ipv4_addresses:
+                    continue
+                mask = _netmask_to_int(iface.netmask) if iface.netmask else None
+                selected = None
+                for addr in iface.ipv4_addresses:
+                    try:
+                        ip = ipaddress.ip_address(addr)
+                    except ValueError:
+                        continue
+                    # Windows netmask is dotted decimal; fall back to interface prefix if /24
+                    if mask is None and addr and "255.255.255.0" in (iface.netmask or ""):
+                        mask = 0xFFFFFF00
+                    if mask is not None:
+                        if (int(ip) & mask) == (int(gw) & mask):
+                            selected = addr
+                            break
+                    else:
+                        # No mask info: first addr in the gw's /24 is our best guess
+                        if (int(ip) & 0xFFFFFF00) == (int(gw) & 0xFFFFFF00):
+                            selected = addr
+                            break
+                if selected:
+                    iface.primary_ip = selected
+                    primary_addr = selected
+                    break
+        except Exception:
+            pass
+
     # Build summary
     up_count = sum(1 for i in interfaces if i.status == "up")
     summary = f"Found {len(interfaces)} interfaces ({up_count} up)"
     if default_iface:
         summary += f". Primary: {default_iface}"
+    if primary_addr:
+        summary += f" (primary IP: {primary_addr})"
 
     return InterfacesResult(
         success=True,
@@ -321,6 +365,24 @@ def get_interfaces() -> InterfacesResult:
         default_interface=default_iface,
         summary=summary,
     )
+
+
+def _netmask_to_int(netmask: str | None) -> int | None:
+    """Convert a dotted-decimal netmask to an integer bitmask."""
+    if not netmask:
+        return None
+    try:
+        parts = netmask.split(".")
+        if len(parts) == 4:
+            return (
+                (int(parts[0]) << 24)
+                | (int(parts[1]) << 16)
+                | (int(parts[2]) << 8)
+                | int(parts[3])
+            )
+    except ValueError:
+        pass
+    return None
 
 
 # =============================================================================
@@ -878,18 +940,39 @@ def _parse_netstat(output: str) -> list[Connection]:
 
         try:
             # Different formats for different systems
-            if len(parts) >= 6 and parts[5] in (
+            _states = (
                 "LISTEN",
+                "LISTENING",
                 "ESTABLISHED",
                 "TIME_WAIT",
                 "CLOSE_WAIT",
                 "SYN_SENT",
+                "FIN_WAIT_1",
+                "FIN_WAIT_2",
+                "SYN_RECEIVED",
+                "CLOSING",
+            )
+            # Windows format: Proto Local Foreign State [PID]
+            #   e.g. TCP 0.0.0.0:135 0.0.0.0:0 LISTENING 1234
+            if (
+                len(parts) >= 4
+                and parts[1].count(":") == 1
+                and parts[3].upper() in _states
             ):
+                local = parts[1]
+                remote = parts[2]
+                state = parts[3].upper()
+                if len(parts) > 4 and parts[4].isdigit():
+                    pid = int(parts[4])
+                else:
+                    pid = None
+            elif len(parts) >= 6 and parts[5] in _states:
                 # macOS/BSD format: Proto Recv-Q Send-Q Local Foreign State
                 local = parts[3]
                 remote = parts[4]
                 state = parts[5]
-            elif len(parts) >= 5:
+            elif len(parts) >= 5 and parts[4].upper() in _states:
+                # Linux netstat: Proto Recv-Q Send-Q Local Foreign State
                 local = parts[3]
                 remote = parts[4]
                 state = parts[5] if len(parts) > 5 else None

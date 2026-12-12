@@ -225,8 +225,10 @@ def ping(
     if success:
         if packet_loss == 0:
             summary = f"{target} is reachable. {packets_received}/{packets_sent} packets received, avg latency {avg_latency:.1f}ms"
-        else:
+        elif avg_latency is not None:
             summary = f"{target} is reachable but experiencing {packet_loss:.0f}% packet loss. Avg latency {avg_latency:.1f}ms when responding"
+        else:
+            summary = f"{target} is reachable but experiencing {packet_loss:.0f}% packet loss (no latency data parsed)"
     else:
         summary = (
             f"{target} is unreachable - no ICMP replies received. Host may be down or blocking ICMP"

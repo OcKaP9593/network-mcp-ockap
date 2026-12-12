@@ -531,11 +531,18 @@ class NetworkInterface(BaseModel):
     name: str = Field(description="Interface name (e.g., eth0, en0, Ethernet)")
     status: str = Field(description="Interface status (up, down)")
     mac_address: str | None = Field(default=None, description="MAC address")
-    ipv4_addresses: list[str] = Field(default_factory=list, description="IPv4 addresses")
+    ipv4_addresses: list[str] = Field(
+        default_factory=list,
+        description="IPv4 addresses in order reported by the OS (NOT de-duplicated)",
+    )
     ipv6_addresses: list[str] = Field(default_factory=list, description="IPv6 addresses")
     netmask: str | None = Field(default=None, description="Network mask")
     broadcast: str | None = Field(default=None, description="Broadcast address")
     mtu: int | None = Field(default=None, description="Maximum transmission unit")
+    primary_ip: str | None = Field(
+        default=None,
+        description="Primary IPv4 address (the one in the default gateway's subnet, if determinable)",
+    )
 
 
 class InterfacesResult(BaseModel):
