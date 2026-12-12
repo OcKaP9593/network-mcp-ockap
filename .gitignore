@@ -197,6 +197,10 @@ cython_debug/
 # PyPI configuration file
 .pypirc
 
+# PyPI upload tokens (never commit!)
+pypi-upload-token.txt
+*pypi-token*
+
 # Packet captures (may contain sensitive traffic)
 *.pcap
 *.pcapng

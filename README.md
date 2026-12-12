@@ -28,14 +28,14 @@ A Model Context Protocol (MCP) server providing network diagnostic tools for AI 
 ## Installation
 
 ```bash
-pip install network-mcp
+pip install network-mcp-ockap
 ```
 
 Or install from source:
 
 ```bash
-git clone https://github.com/labeveryday/network-mcp.git
-cd network-mcp
+git clone https://github.com/OcKaP9593/network-mcp-ockap.git
+cd network-mcp-ockap
 pip install -e .
 ```
 
@@ -45,9 +45,12 @@ Run the MCP server:
 
 ```bash
 network-mcp
+# or
+network-mcp-ockap
 ```
 
-Or with Python:
+Or with Python (the internal module stays `network_mcp`). Both entrypoints start the
+same server: `network-mcp` (upstream-compatible) and `network-mcp-ockap` (fork alias):
 
 ```bash
 python -m network_mcp.server
@@ -432,8 +435,8 @@ See [`examples/README.md`](examples/README.md) for full documentation.
 
 ```bash
 # Clone and install dev dependencies
-git clone https://github.com/labeveryday/network-mcp.git
-cd network-mcp
+git clone https://github.com/OcKaP9593/network-mcp-ockap.git
+cd network-mcp-ockap
 pip install -e ".[dev]"
 
 # Run unit tests (integration tests are skipped by default)
