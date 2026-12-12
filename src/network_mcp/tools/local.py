@@ -36,16 +36,28 @@ def _get_platform() -> str:
     return system  # "linux" or "windows"
 
 
+def _decode_output(data: bytes) -> str:
+    """Decode command output, handling Windows OEM codepages (cp866 on RU Windows)."""
+    if not data:
+        return ""
+    for enc in ("utf-8", "cp866", "cp1251", "latin-1"):
+        try:
+            return data.decode(enc)
+        except (UnicodeDecodeError, LookupError):
+            continue
+    return data.decode("utf-8", errors="replace")
+
+
 def _run_command(cmd: list[str], timeout: int = 10) -> tuple[bool, str]:
     """Run a command and return (success, output)."""
     try:
         result = subprocess.run(
             cmd,
             capture_output=True,
-            text=True,
+            text=False,  # bytes; decode ourselves (Windows OEM vs locale mismatch)
             timeout=timeout,
         )
-        return True, result.stdout + result.stderr
+        return True, _decode_output(result.stdout + result.stderr)
     except subprocess.TimeoutExpired:
         return False, "Command timed out"
     except FileNotFoundError:
@@ -169,43 +181,62 @@ def _parse_windows_ipconfig(output: str) -> list[NetworkInterface]:
     for line in output.split("\n"):
         line = line.strip()
 
-        # New adapter section
-        if "adapter" in line.lower() and line.endswith(":"):
+        # New adapter section (EN "adapter" / RU "Адаптер")
+        if (
+            ("adapter" in line.lower() or "адаптер" in line.lower())
+            and line.endswith(":")
+        ):
             if current_iface:
                 interfaces.append(current_iface)
             # Extract adapter name
-            name = re.sub(r"^.*adapter\s+", "", line, flags=re.IGNORECASE).rstrip(":")
+            name = re.sub(
+                r"^.*(?:adapter|адаптер)\s+", "", line, flags=re.IGNORECASE
+            ).rstrip(":")
             current_iface = NetworkInterface(
                 name=name,
                 status="unknown",
             )
         elif current_iface:
-            # Media State (disconnected means down)
-            if "media state" in line.lower():
-                if "disconnected" in line.lower():
+            # Media State (disconnected means down) EN/RU
+            if "media state" in line.lower() or "состояние среды" in line.lower():
+                if (
+                    "disconnected" in line.lower()
+                    or "отключено" in line.lower()
+                    or "отключена" in line.lower()
+                ):
                     current_iface.status = "down"
                 else:
                     current_iface.status = "up"
 
-            # Physical Address (MAC)
-            mac_match = re.search(r"physical address[.\s:]+([0-9A-Fa-f-]+)", line, re.IGNORECASE)
+            # Physical Address (MAC) EN/RU
+            mac_match = re.search(
+                r"(?:physical address|физический адрес)[.\s:]+([0-9A-Fa-f-]+)",
+                line,
+                re.IGNORECASE,
+            )
             if mac_match:
                 current_iface.mac_address = mac_match.group(1).replace("-", ":").lower()
 
-            # IPv4 Address
-            ipv4_match = re.search(r"ipv4 address[.\s:]+([\d.]+)", line, re.IGNORECASE)
+            # IPv4 Address EN/RU
+            ipv4_match = re.search(
+                r"(?:ipv4 address|ipv4-?адрес)[.\s:]+([\d.]+)", line, re.IGNORECASE
+            )
             if ipv4_match:
                 current_iface.ipv4_addresses.append(ipv4_match.group(1))
                 if current_iface.status == "unknown":
                     current_iface.status = "up"
 
-            # Subnet Mask
-            mask_match = re.search(r"subnet mask[.\s:]+([\d.]+)", line, re.IGNORECASE)
+            # Subnet Mask EN/RU
+            mask_match = re.search(
+                r"(?:subnet mask|маска подсети)[.\s:]+([\d.]+)", line, re.IGNORECASE
+            )
             if mask_match:
                 current_iface.netmask = mask_match.group(1)
 
-            # IPv6 Address
-            ipv6_match = re.search(r"ipv6 address[.\s:]+([0-9a-f:]+)", line, re.IGNORECASE)
+            # IPv6 Address EN/RU
+            ipv6_match = re.search(
+                r"(?:ipv6 address|ipv6-?адрес)[.\s:]+([0-9a-f:]+)", line, re.IGNORECASE
+            )
             if ipv6_match:
                 current_iface.ipv6_addresses.append(ipv6_match.group(1))
 
@@ -389,16 +420,20 @@ def _parse_windows_routes(output: str) -> tuple[list[Route], str | None]:
     for line in output.split("\n"):
         line = line.strip()
 
-        # Look for IPv4 route table
-        if "Network Destination" in line:
+        # Look for IPv4 route table (EN/RU headers)
+        if (
+            "Network Destination" in line
+            or "Сетевой адрес" in line
+            or ("Сетев" in line and "Маска" in line and "Шлюз" in line)
+        ):
             in_table = True
             continue
 
         if not in_table or not line:
             continue
 
-        # End of table
-        if "=" in line or "Persistent" in line:
+        # End of table (EN "Persistent" / RU "Постоянных" / "=" separators)
+        if "=" in line or "Persistent" in line or "Постоянных" in line:
             in_table = False
             continue
 
@@ -548,16 +583,22 @@ def get_dns_config() -> DnsConfigResult:
         if success:
             for line in output.split("\n"):
                 line = line.strip()
-                if "dns server" in line.lower():
-                    # Handle both single line and continuation lines
-                    parts = line.split(":")
-                    if len(parts) >= 2:
+                # EN "DNS Servers:" / RU "Серверы DNS . . . :"
+                if "dns server" in line.lower() or (
+                    "сервер" in line.lower() and "dns" in line.lower()
+                ):
+                    if ":" in line:
+                        parts = line.split(":", 1)
                         ns = parts[1].strip()
                         if ns and ns not in nameservers:
                             nameservers.append(ns)
-                elif "connection-specific dns suffix" in line.lower():
-                    parts = line.split(":")
-                    if len(parts) >= 2:
+                elif (
+                    "connection-specific dns suffix" in line.lower()
+                    or "dns-суффикс подключения" in line.lower()
+                    or "dns суффикс подключения" in line.lower()
+                ):
+                    if ":" in line:
+                        parts = line.split(":", 1)
                         domain = parts[1].strip()
                         if domain and domain not in search_domains:
                             search_domains.append(domain)

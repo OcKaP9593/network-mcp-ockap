@@ -1,4 +1,8 @@
-# Network MCP Server
+# Network MCP Server (network-mcp-ockap)
+
+> **This is a fork of [labeveryday/network-mcp](https://github.com/labeveryday/network-mcp).**
+> Original copyright (c) 2025 Du'An Lightfoot (MIT License, see `LICENSE`).
+> This fork adds fixes for **Russian Windows locales** and keeps all upstream tools unchanged.
 
 A Model Context Protocol (MCP) server providing network diagnostic tools for AI agents. Designed to offload heavy network analysis to the server and return structured, actionable data optimized for LLM consumption.
 
@@ -467,6 +471,37 @@ network-mcp/
 - System tools: `ping`, `traceroute` (standard on most systems)
 - Optional: `mtr` for the MTR tool
 
+## Changes in this fork (`network-mcp-ockap`)
+
+Upstream `network-mcp 0.1.2` is built for English Windows/Linux. This fork makes it
+work on **Russian Windows** (and keeps everything else identical):
+
+1. **Pin `mcp<2`** — upstream imports `FastMCP` from `mcp.server` (1.x API);
+   installing plain `mcp>=1.0.0` can resolve to 2.x, where `FastMCP` was renamed to
+   `MCPServer` and the server fails to start.
+2. **`WINDIR` for scapy** — `scapy` reads the `WINDIR` environment variable on
+   Windows and crashes with `KeyError: 'WINDIR'` when it is missing (e.g. when the
+   server is launched from an IDE). Docs now tell you to set `WINDIR=C:\Windows`.
+3. **OEM (cp866) decoding** — Windows console tools (ping, tracert, ipconfig,
+   route, arp, netstat) emit text in the OEM code page on Russian systems.
+   `subprocess.run(text=True)` decodes as locale (cp1251/utf-8), producing mojibake
+   or crashes (`None + str` in `get_routes`). Output is now decoded as bytes
+   with UTF-8 → cp866 → cp1251 fallback.
+4. **Russian output patterns** — parsers now understand localized output:
+   - `ping`: `Sent = 4, Received = 4` / `отправлено = 4, получено = 4`;
+     `Minimum = 1ms` / `Минимальное = 1 мсек`; units `ms` / `мс`.
+   - `tracert`: timeout marker `Request timed out` / `Превышен интервал ожидания`;
+     latency units `ms` / `мс`.
+   - `ipconfig`: `adapter` / `Адаптер`, `media state` / `состояние среды`,
+     `physical address` / `физический адрес`, `ipv4/ipv6 address` / `адрес`,
+     `subnet mask` / `маска подсети`, `DNS Servers` / `Серверы DNS`,
+     `connection-specific dns suffix` / `dns-суффикс подключения`.
+   - `route print`: `Network Destination` / `Сетевой адрес`, `Persistent` / `Постоянных`.
+
+**No upstream tool behavior was changed.** The only code edits are encoding decoders
+and additional matching patterns in `tools/connectivity.py` and `tools/local.py`.
+
 ## License
 
 MIT License - see [LICENSE](LICENSE) file for details.
+Original copyright (c) 2025 Du'An Lightfoot.

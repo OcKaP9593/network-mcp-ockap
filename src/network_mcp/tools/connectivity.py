@@ -49,6 +49,19 @@ def _resolve_hostname(hostname: str) -> str | None:
         return None
 
 
+def _decode_output(data: bytes) -> str:
+    """Decode command output, handling Windows OEM codepages (cp866 on RU Windows)."""
+    if not data:
+        return ""
+    for enc in ("utf-8", "cp866", "cp1251", "latin-1"):
+        try:
+            return data.decode(enc)
+        except (UnicodeDecodeError, LookupError):
+            continue
+    return data.decode("utf-8", errors="replace")
+
+
+
 def _extract_ip_candidate(text: str) -> str | None:
     """Extract a valid IPv4/IPv6 address from an arbitrary traceroute/mtr segment."""
     # Prefer addresses in parentheses: "host (1.2.3.4)" or "(2001:db8::1)"
@@ -132,10 +145,10 @@ def ping(
         result = subprocess.run(
             cmd,
             capture_output=True,
-            text=True,
+            text=False,
             timeout=timeout * count + 10,
         )
-        output = result.stdout + result.stderr
+        output = _decode_output(result.stdout + result.stderr)
     except subprocess.TimeoutExpired:
         return PingResult(
             success=False,
@@ -167,13 +180,23 @@ def ping(
 
     # Parse packet statistics
     if system == "windows":
-        # Windows: Sent = 4, Received = 4, Lost = 0 (0% loss)
-        match = re.search(r"Sent = (\d+), Received = (\d+)", output)
+        # English:    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss),
+        # Russian:    Пакетов: отправлено = 4, получено = 4, потеряно = 0 (0% потерь),
+        match = re.search(
+            r"(?:Sent|отправлено)\s*=\s*(\d+)\s*,\s*(?:Received|получено)\s*=\s*(\d+)",
+            output,
+        )
         if match:
             packets_sent = int(match.group(1))
             packets_received = int(match.group(2))
-        # Windows: Minimum = 1ms, Maximum = 3ms, Average = 2ms
-        match = re.search(r"Minimum = (\d+)ms, Maximum = (\d+)ms, Average = (\d+)ms", output)
+        # English: Minimum = 1ms, Maximum = 3ms, Average = 2ms
+        # Russian: Минимальное = 1мсек, Максимальное = 3мсек, Среднее = 2мсек
+        match = re.search(
+            r"(?:Minimum|Минимальное)\s*=\s*(\d+)\s*(?:ms|мс(?:ек)?)\s*,\s*"
+            r"(?:Maximum|Максимальное)\s*=\s*(\d+)\s*(?:ms|мс(?:ек)?)\s*,\s*"
+            r"(?:Average|Среднее)\s*=\s*(\d+)\s*(?:ms|мс(?:ек)?)",
+            output,
+        )
         if match:
             min_latency = float(match.group(1))
             max_latency = float(match.group(2))
@@ -283,10 +306,10 @@ def traceroute(
         result = subprocess.run(
             cmd,
             capture_output=True,
-            text=True,
+            text=False,
             timeout=max_hops * timeout + 30,
         )
-        output = result.stdout
+        output = _decode_output(result.stdout)
     except subprocess.TimeoutExpired:
         return TracerouteResult(
             success=False,
@@ -330,8 +353,8 @@ def traceroute(
         hop_num = int(match.group(1))
         rest = match.group(2)
 
-        # Check for timeout
-        if rest.strip() == "* * *" or "Request timed out" in rest:
+        # Check for timeout (English "Request timed out" / Russian "Превышен интервал ожидания")
+        if rest.strip() == "* * *" or "Request timed out" in rest or "Превышен интервал ожидания" in rest:
             hops.append(
                 TracerouteHop(
                     hop_number=hop_num,
@@ -357,8 +380,8 @@ def traceroute(
             except ValueError:
                 hostname = candidate
 
-        # Extract latencies
-        latencies = [float(x) for x in re.findall(r"([\d.]+)\s*ms", rest)]
+        # Extract latencies (English "ms" / Russian "мс")
+        latencies = [float(x) for x in re.findall(r"([\d.]+)\s*(?:ms|мс)", rest)]
         avg_latency = sum(latencies) / len(latencies) if latencies else None
 
         # Check if destination reached

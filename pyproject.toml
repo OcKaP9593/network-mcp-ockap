@@ -1,11 +1,14 @@
 [project]
-name = "network-mcp"
+name = "network-mcp-ockap"
 version = "0.1.2"
-description = "Network MCP Server for AI Agents - Connectivity testing and pcap analysis"
+description = "Fork of labeveryday/network-mcp with fixes for Russian Windows locales"
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
 authors = [
+    { name = "OcKaP9593" }
+]
+maintainers = [
     { name = "Du'An Lightfoot" }
 ]
 keywords = [
@@ -37,7 +40,7 @@ classifiers = [
 ]
 
 dependencies = [
-    "mcp>=1.0.0",
+    "mcp>=1.0.0,<2",  # network-mcp-ockap: pin mcp<2 (FastMCP API in 1.x)
     "pydantic>=2.0.0",
     "scapy>=2.5.0",
     "dnspython>=2.4.0",
@@ -45,9 +48,10 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/labeveryday/network-mcp"
-Repository = "https://github.com/labeveryday/network-mcp"
-Issues = "https://github.com/labeveryday/network-mcp/issues"
+Homepage = "https://github.com/OcKaP9593/network-mcp-ockap"
+Repository = "https://github.com/OcKaP9593/network-mcp-ockap"
+Issues = "https://github.com/OcKaP9593/network-mcp-ockap/issues"
+Upstream = "https://github.com/labeveryday/network-mcp"
 
 [project.optional-dependencies]
 dev = [
