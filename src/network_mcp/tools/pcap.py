@@ -190,12 +190,12 @@ def pcap_summary(
     # Build summary
     summary_parts = [f"Pcap содержит {len(packets)} пакетов"]
     if duration:
-        summary_parts.append(f"spanning {duration:.2f} seconds")
+        summary_parts.append(f"длительностью {duration:.2f} с")
 
     top_proto = protocols.most_common(3)
     if top_proto:
         proto_str = ", ".join(f"{p[0]} ({p[1]})" for p in top_proto)
-        summary_parts.append(f"Top protocols: {proto_str}")
+        summary_parts.append(f"Основные протоколы: {proto_str}")
 
     if top_talkers:
         summary_parts.append(
@@ -660,7 +660,7 @@ def find_tcp_issues(
                 count=count,
                 affected_flows=list(issues_count["retransmission"]["flows"])[:5],
                 severity=severity,
-                recommendation="Retransmissions indicate packet loss. Check for network congestion, faulty links, or interface errors along the path.",
+                recommendation="Ретрансмиссии указывают на потерю пакетов. Проверьте перегрузку сети, неисправные линки или ошибки интерфейсов на пути.",
             )
         )
 
@@ -673,7 +673,7 @@ def find_tcp_issues(
                 count=count,
                 affected_flows=list(issues_count["reset"]["flows"])[:5],
                 severity=severity,
-                recommendation="TCP resets may indicate connection refusals, application crashes, or firewall interference.",
+                recommendation="Сбросы TCP могут указывать на отказ в подключении, сбои приложений или вмешательство межсетевого экрана.",
             )
         )
 
@@ -686,7 +686,7 @@ def find_tcp_issues(
                 count=count,
                 affected_flows=list(issues_count["zero_window"]["flows"])[:5],
                 severity=severity,
-                recommendation="Zero window indicates receiver buffer is full. Check application performance or increase buffer sizes.",
+                recommendation="Нулевое окно означает, что буфер приёмника заполнен. Проверьте производительность приложения или увеличьте буферы.",
             )
         )
 
@@ -699,7 +699,7 @@ def find_tcp_issues(
                 count=count,
                 affected_flows=list(issues_count["dup_ack"]["flows"])[:5],
                 severity=severity,
-                recommendation="Duplicate ACKs often precede retransmissions and indicate out-of-order delivery or packet loss.",
+                recommendation="Повторные ACK часто предшествуют ретрансмиссиям и указывают на нарушение порядка доставки или потерю пакетов.",
             )
         )
 
@@ -1064,7 +1064,7 @@ def filter_packets(
 
     summary = f"Фильтр '{filter_expr}': найдено пакетов {match_count} из {len(packets)} просмотренных"
     if match_count > max_results:
-        summary += f" (showing first {max_results})"
+        summary += f" (показаны первые {max_results})"
 
     return FilterPacketsResult(
         success=True,
@@ -1605,7 +1605,7 @@ def custom_scapy_filter(
 
     summary = f"Свободный фильтр '{filter_expression}': найдено пакетов {match_count} из {len(packets)} просмотренных"
     if match_count > max_results:
-        summary += f" (showing first {max_results})"
+        summary += f" (показаны первые {max_results})"
 
     return CustomFilterResult(
         success=True,
