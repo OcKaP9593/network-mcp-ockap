@@ -1,6 +1,6 @@
 [project]
 name = "network-mcp-ockap"
-version = "0.1.3"
+version = "0.1.4"
 description = "Fork of labeveryday/network-mcp with fixes for Russian Windows locales"
 readme = "README.md"
 license = { file = "LICENSE" }
